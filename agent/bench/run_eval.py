@@ -46,13 +46,10 @@ def load_split():
 
 def alarm_cases(set_name, only=None, sample=None):
     """(case_id, 입력 문자열, 유형) 목록. 정답은 넘기지 않는다."""
+    from bench.score import all_cases
     ids = set(load_split()["alarm"][set_name])
-    rows = []
-    with open(EVAL_DIR / "eval_set.jsonl", encoding="utf8") as f:
-        for line in f:
-            c = json.loads(line)
-            if c["case_id"] in ids and (not only or c["case_id"] in only):
-                rows.append((c["case_id"], c["input"], c["type"]))
+    rows = [(c["case_id"], c["input"], c["type"]) for c in all_cases()
+            if c["case_id"] in ids and (not only or c["case_id"] in only)]
     if sample:
         rows = stratified(rows, sample)
     return [(cid, inp) for cid, inp, _ in rows]

@@ -26,12 +26,13 @@ agent/
   tools/                       Tool 스크립트 (1단계)
   skills/                      SKILL.md (1단계)
   bench/
-    split.py                   정답셋 → 평가셋 52 / 테스트셋 18 (시드 고정, 결과는 simulator/eval/split.json)
+    split.py                   정답셋 78건 → 평가셋 58 / 테스트셋 20 (시드 고정, 결과는 simulator/eval/split.json)
     run_eval.py                일괄 실행 (케이스별 리포트·호출 기록·토큰·시간) → 자동 채점
     score.py                   채점 · --compare 로 풀림/나빠짐
     test_score.py              채점기 자체 점검
     dummy_agent.py             파이프라인 점검용 가짜 Agent
-    traps.md                   함정 목록
+    traps.md                   함정 목록 (파일 · 함정 · 겨냥한 문항)
+    work_examples.md           업무 한 건 먼저 적기 (입력 → 정답 3건)
     runs/                      실행 결과
   docs/
 ```

@@ -30,8 +30,20 @@ MIN_HIDDEN = 3
 CONSISTENCY = {"eval": ["COL", "PRS", "PRC", "COM", "UI"], "test": ["SND", "MON"]}
 
 
+TEST_UNANSWERABLE = {"U04"}  # 답 없는 문항 4건 중 테스트로 보낼 것 (나머지 3건은 평가)
+
+
 def load_cases():
     with open(EVAL_DIR / "eval_set.jsonl", encoding="utf8") as f:
+        return [json.loads(line) for line in f]
+
+
+def load_extra():
+    """추가 케이스(simulator/generator/extra_cases.py): 지저분한 입력 X는 원본과 같은 쪽, 답 없는 문항 U는 위 설정대로."""
+    p = EVAL_DIR / "eval_extra.jsonl"
+    if not p.exists():
+        return []
+    with open(p, encoding="utf8") as f:
         return [json.loads(line) for line in f]
 
 
@@ -91,6 +103,9 @@ def make_split():
 
     test_ids = sorted(c["case_id"] for c in test)
     eval_ids = sorted(c["case_id"] for c in cases if c["case_id"] not in set(test_ids))
+    for x in load_extra():
+        to_test = (x["source_case"] in test_ids) if x.get("source_case") else (x["case_id"] in TEST_UNANSWERABLE)
+        (test_ids if to_test else eval_ids).append(x["case_id"])
     return {
         "seed": SEED,
         "alarm": {
@@ -103,7 +118,7 @@ def make_split():
 
 
 def describe(split):
-    cases = {c["case_id"]: c for c in load_cases()}
+    cases = {c["case_id"]: c for c in load_cases() + load_extra()}
     lines = []
     for name in ("eval", "test"):
         ids = split["alarm"][name]

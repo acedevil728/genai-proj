@@ -18,7 +18,7 @@ EVAL = score.EVAL_DIR
 def fake_alarm_run(tmp, leak=False):
     split = json.loads((EVAL / "split.json").read_text(encoding="utf8"))
     ids = split["alarm"]["eval"]
-    cases = {c["case_id"]: c for c in score.load_jsonl(EVAL / "eval_set.jsonl")}
+    cases = {c["case_id"]: c for c in score.all_cases()}
     reg = score.registered_map()
     run = tmp / "alarm"
     for cid in ids:

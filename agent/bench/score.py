@@ -45,6 +45,11 @@ def pct(a, b):
     return round(100 * a / b, 1) if b else None
 
 
+def all_cases():
+    """정답셋 전체: 시나리오 케이스(eval_set.jsonl) + 추가 케이스(eval_extra.jsonl: 지저분한 입력 X, 답 없는 문항 U)."""
+    return load_jsonl(EVAL_DIR / "eval_set.jsonl") + load_jsonl(EVAL_DIR / "eval_extra.jsonl")
+
+
 def trace_text(events):
     """LLM 경계를 넘은 내용 전체 (누출 검사용)."""
     return "\n".join(json.dumps(e, ensure_ascii=False) for e in events)
@@ -114,7 +119,7 @@ def registered_map():
 
 
 def score_alarm(run_dir, meta):
-    expected = {c["case_id"]: c for c in load_jsonl(EVAL_DIR / "eval_set.jsonl")}
+    expected = {c["case_id"]: c for c in all_cases()}
     reg = registered_map()
     rows = []
     for cid in meta["case_ids"]:

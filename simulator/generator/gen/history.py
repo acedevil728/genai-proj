@@ -90,7 +90,7 @@ def background(out: Out, rng: Rng):
     days = sorted(by_day)
     codes = {c for d in days for c in by_day[d]}
     rates = {}
-    for c in codes:
+    for c in sorted(codes):  # set 순서는 실행마다 달라진다(hash 무작위화) → 정렬해야 난수 소비 순서가 고정됨
         vals = sorted(by_day[d][c] for d in days)
         med = vals[len(vals) // 2]
         if med > 0:

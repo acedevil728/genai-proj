@@ -1,5 +1,5 @@
 {
-  "seconds": 104.2,
+  "seconds": 57.3,
   "lots": 6862,
   "files": 26474,
   "rv_messages": 74502,
@@ -7,7 +7,7 @@
   "rv_advisories": 6,
   "splunk_events": 315605,
   "splunk_days": 31,
-  "alarms_total": 6056,
+  "alarms_total": 6047,
   "alarms_detail": 2913,
   "alarms_not_saved": 928,
   "alarm_by_code": {
@@ -56,7 +56,7 @@
     "MON-E-6010": 1,
     "MON-W-6011": 1
   },
-  "actions": 255,
+  "actions": 253,
   "table_rows": {
     "TB_EQUIPMENT": 8,
     "TB_SERVER": 8,
@@ -70,8 +70,8 @@
     "TB_OPERATOR": 12,
     "TB_MASTER_CHANGE_HIST": 35,
     "TB_ALARM_MASTER": 76,
-    "TB_ALARM_HIST": 5128,
-    "TB_ACTION_HIST": 255,
+    "TB_ALARM_HIST": 5119,
+    "TB_ACTION_HIST": 253,
     "TB_BATCH_JOB_HIST": 1585,
     "TB_FILE_COLLECT_HIST": 26414,
     "TB_PARSE_HIST": 26328,
@@ -87,6 +87,7 @@
     "TB_DB_POOL_HIST": 224560
   },
   "eval_cases": 70,
+  "eval_extra_cases": 8,
   "eval_missing": [],
   "code_index_warnings": []
 }

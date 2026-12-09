@@ -15,12 +15,13 @@ Agent 가 분석할 대상 시스템과 그 운영 데이터를 흉내 낸다. �
 | `data/ddl/` | SQLite DDL, Oracle 매핑 | 읽기 |
 | `data/alarm_master.csv` | 알람 마스터 원본 (운영자 엑셀 대체) | 읽기 |
 | `generator/` | 공통 계약(`contract.py`), 데이터·시나리오 생성기, 인과 검증 | **금지** (정답 포함) |
-| `eval/` | 정답셋 — 시나리오 26종, 평가 케이스 70건, 코드 내 알람 정답본 | **금지** |
+| `eval/` | 정답셋 — 시나리오 26종, 평가 케이스 70건 + 추가 8건(지저분한 입력 X·답 없는 문항 U, `generator/extra_cases.py`), 코드 내 알람 정답본, 평가/테스트 분할(`split.json`) | **금지** |
 
 ## 생성·검증
 
 ```powershell
 python simulator/generator/build_all.py   # 약 1~2분, data/ 와 eval/ 을 다시 만든다 (시드 고정, 결정적)
+# (split.json 은 건드리지 않는다. 분할은 agent/bench/split.py)
 python simulator/generator/verify.py      # 시나리오별 인과가 DB·Splunk·코드에 남았는지 확인 (27개 검사)
 python -m rv_mock.demo                    # (simulator/ 에서) RV mock 동작 예시
 ```

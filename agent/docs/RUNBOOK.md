@@ -22,12 +22,13 @@ python bench\split.py
 보이는 것:
 ```
 split.json 그대로 (변경 없음)
-eval: 52건, 시나리오 22개 | 유형 {'연쇄': 17, '단일': 13, ...} | 입력 {'log': 26, 'json': 26} | ...
-test: 18건, 시나리오 16개 | ...
+eval: 58건, 시나리오 25개 | 유형 {'연쇄': 18, '단일': 14, ..., '답없음': 3} | 입력 {'log': 29, 'json': 26, 'messy': 3} | ...
+test: 20건, 시나리오 17개 | ...
 숨긴 시나리오(테스트에만): S12, S14, S24, S5
 아이템 2 평가 모듈 ['COL', 'PRS', 'PRC', 'COM', 'UI'] / 테스트 모듈 ['SND', 'MON']
 ```
 - 몇 번을 실행해도 같은 결과여야 한다 (시드 고정). 분할 결과는 정답 폴더 `simulator\eval\split.json` 에 있다.
+- 평가셋 58 = 시나리오 52 + 지저분한 입력 3(X) + 답 없는 문항 3(U). 추가 케이스는 `simulator\eval\eval_extra.jsonl` (재료 만들기 가이드의 함정).
 
 ### 0-2. 채점기 자체 점검
 
@@ -44,7 +45,7 @@ python bench\test_score.py
 python bench\run_eval.py --agent dummy --tag pipeline
 ```
 
-보이는 것: 52건이 바로 끝나고 `맞음 0/52 (0.0%)` · `Recipe 누출 1건`.
+보이는 것: 58건이 바로 끝나고 `맞음 0/58 (0.0%)` · `Recipe 누출 1건`.
 - 가짜 Agent 는 항상 같은 답(장애/OTHER)을 내므로 0점이 바닥값이다.
 - 누출 1건은 정상이다: 가짜 Agent 는 마스킹을 하지 않아서, Recipe ID 가 든 입력 1건이 그대로 기록됐다. 진짜 Agent 는 0건이어야 한다.
 
@@ -101,6 +102,8 @@ python cli.py analyze "2026-11-10 03:00:52.924 ERROR [PHT-COL-01] [col-p11] [Ftp
 
 ### 1-4. 표본 실행 → 전체 실행 → 시작 결과
 
+> 재료 난이도 점검 (재료 만들기 가이드): v0 맞음이 90% 를 넘으면 함정을 더 심고, 0% 에 가까우면 정답표·채점을 다시 확인한다.
+
 ```powershell
 python bench\run_eval.py --agent pht --sample 20 --tag v0-try
 python bench\run_eval.py --agent pht --tag v0
@@ -108,7 +111,7 @@ python bench\run_eval.py --agent pht --tag v0-2nd
 python bench\run_eval.py --agent b0 --tag b0
 python bench\run_eval.py --agent pht --item consistency --tag v0
 ```
-- 표본 20건으로 시간·토큰을 먼저 본 뒤 전체 52건. 같은 설정을 2번 돌려 흔들림을 본다. `b0` 는 Tool 없이 알람 문장만 LLM 에 준 비교 기준.
+- 표본 20건으로 시간·토큰을 먼저 본 뒤 전체 58건. 같은 설정을 2번 돌려 흔들림을 본다. `b0` 는 Tool 없이 알람 문장만 LLM 에 준 비교 기준.
 - `summary.md` 의 숫자를 `docs\기록지.md` 의 "시작 결과" 표에 옮긴다.
 
 ### 1-5. 케이스 하나 들여다보기
@@ -132,7 +135,7 @@ python bench\show_case.py bench\runs\<run 폴더> C001
    python bench\run_eval.py --agent pht --tag imp1
    python bench\score.py bench\runs\<imp1 폴더> --compare bench\runs\<v0 폴더>
    ```
-   보이는 것: `공통 52건: 전 23 → 후 27` / `풀림 5: C014 C031 ...` / `나빠짐 1: C040`
+   보이는 것: `공통 58건: 전 23 → 후 27` / `풀림 5: C014 C031 ...` / `나빠짐 1: C040`
 5. 기록지에 결과와 판단(유지·되돌림)을 적는다.
 
 ---
