@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ScannerEventLog schemaVersion="2.0" eqp="PHT-SCN-01"
+                 from="2026-12-01T09:00:00" to="2026-12-01T09:59:59">
+  <Event seq="1" time="2026-12-01T09:00:41.003" code="FOCUS_CAL" level="INFO">
+    <Detail name="FocusDrift" value="0.004"/>
+  </Event>
+  <Event seq="2" time="2026-12-01T09:02:20.512" code="RETICLE_LOAD" level="INFO" lot="L2612010A">
+    <Detail name="Reticle" value="RT-P0231-M1-A2"/>
+  </Event>
+  <Event seq="3" time="2026-12-01T09:02:25.120" code="LOT_START" level="INFO" lot="L2612010A">
+    <Detail name="Recipe" value="PH-P0231-M1-03"/>
+  </Event>
+  <Event seq="4" time="2026-12-01T09:02:25.884" code="WAFER_LOAD" level="INFO" lot="L2612010A" wafer="01"/>
+  <Event seq="5" time="2026-12-01T09:02:31.410" code="ALIGN_DONE" level="INFO" lot="L2612010A" wafer="01">
+    <Detail name="AlignMarkScore" value="0.97"/>
+  </Event>
+  <Event seq="6" time="2026-12-01T09:02:32.006" code="EXPOSE_START" level="INFO" lot="L2612010A" wafer="01"/>
+  <StageTrace lot="L2612010A" wafer="01" rateHz="1000" samples="48000">
+    <!-- 축약: 실제 파일은 수만~수십만 개 샘플이 들어 있음 -->
+    <S t="0.000" x="-0.0012" y="0.0008" z="0.0103"/>
+    <S t="0.001" x="-0.0011" y="0.0008" z="0.0102"/>
+  </StageTrace>
+  <Event seq="7" time="2026-12-01T09:03:14.775" code="EXPOSE_END" level="INFO" lot="L2612010A" wafer="01">
+    <Detail name="ShotCount" value="112"/>
+  </Event>
+  <Event seq="8" time="2026-12-01T09:03:16.302" code="WAFER_UNLOAD" level="INFO" lot="L2612010A" wafer="01"/>
+  <!-- 축약: wafer 02 ~ 05 이벤트 생략 -->
+  <Event seq="41" time="2026-12-01T09:07:18.240" code="LOT_END" level="INFO" lot="L2612010A">
+    <Detail name="WaferCount" value="5"/>
+  </Event>
+  <Event seq="42" time="2026-12-01T09:07:19.015" code="RETICLE_UNLOAD" level="INFO" lot="L2612010A"/>
+</ScannerEventLog>

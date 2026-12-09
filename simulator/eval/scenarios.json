@@ -1,0 +1,730 @@
+[
+  {
+    "id": "S1",
+    "title": "Track 원천 FTP 계정 비밀번호 만료",
+    "type": "연쇄",
+    "difficulty": "하",
+    "seen": true,
+    "root_cause": "Track 원천 서버 FTP 계정(trkftp) 비밀번호가 180일 주기로 만료·변경되었는데 COL 설정이 갱신되지 않아 모든 TRK_SUM 수집이 '530 Login incorrect'로 실패",
+    "category": "FTP_ACCOUNT",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "FtpCollector",
+        "download"
+      ]
+    ],
+    "evidence": [
+      "TB_FILE_COLLECT_HIST: TRK*_SUM 03:00~07:40 ATTEMPT_CNT=3 RESULT=FAIL",
+      "Splunk pht:col '530 Login incorrect'",
+      "모든 Track 설비 동시 (Scanner 정상)",
+      "PRS-W-2101 입력 없음 연쇄"
+    ],
+    "actions": [
+      "원천 시스템 담당에게 FTP 계정 상태·변경 비밀번호 확인",
+      "COL 설정 갱신 후 실패 파일 재수집"
+    ]
+  },
+  {
+    "id": "S2",
+    "title": "Track SW 업데이트로 Summary CSV 컬럼 삭제",
+    "type": "단일",
+    "difficulty": "중",
+    "seen": true,
+    "root_cause": "PHT-TRK-03 SW 5.3.0 업데이트로 Summary CSV 에서 CUP_EXH_PRESSURE 컬럼이 빠져 23필드가 되었으나 인터페이스 스펙(FIELD_COUNT=24)이 그대로여서 파싱 실패",
+    "category": "EQP_SW_CHANGE",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "CsvSummaryParser",
+        "parseLine"
+      ]
+    ],
+    "evidence": [
+      "TB_MASTER_CHANGE_HIST: PHT-TRK-03.SW_VERSION 5.2.1→5.3.0 (2026-11-12 13:30)",
+      "TB_PARSE_HIST: TRK03_SUM FAIL 급증 시작 시각 일치",
+      "PRS-E-2005 expected=24 actual=23",
+      "TRK03 외 설비 정상"
+    ],
+    "actions": [
+      "설비 담당과 변경 내용 확인 후 TB_INTERFACE FIELD_COUNT/스펙 버전 갱신",
+      "실패 파일 재처리"
+    ]
+  },
+  {
+    "id": "S3",
+    "title": "집계 배치와 수신 리스너 동시 실행 → slow consumer → RV 유실",
+    "type": "연쇄",
+    "difficulty": "상",
+    "seen": true,
+    "root_cause": "agg.batch.server 를 PHT-PRC-01 로 바꾼 뒤(11/30 17:20) 집계 배치가 PRIMARY 수신 서버에서 실행되어 RV 콜백 처리가 밀리고, 대용량 이벤트 메시지가 몰린 시점에 수신 큐 한도 초과로 DATALOSS",
+    "category": "RV_RECEIVER_OVERLOAD",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "RvResultListener",
+        "onMsg"
+      ],
+      [
+        "AggregationBatch",
+        "run"
+      ]
+    ],
+    "evidence": [
+      "Splunk pht:rv SLOWCONSUMER/DATALOSS advisory (PHT-PRC-01 만)",
+      "TB_RV_SEND_HIST 송신 OK vs TB_RV_RECV_HIST PRC-01 누락·PRC-02 수신",
+      "TB_BATCH_JOB_HIST AGG_HOURLY 실행 서버 PHT-PRC-01·소요 시간 증가",
+      "TB_MASTER_CHANGE_HIST agg.batch.server 변경",
+      "과거 사례 2026-09-17"
+    ],
+    "actions": [
+      "agg.batch.server 를 PHT-PRC-02 로 원복",
+      "누락 seq 재전송 요청",
+      "수신 콜백 처리 비동기화 검토"
+    ]
+  },
+  {
+    "id": "S4",
+    "title": "PRC-02 RV network 설정 오변경",
+    "type": "단일",
+    "difficulty": "상",
+    "seen": false,
+    "root_cause": "PHT-PRC-02 서버별 설정 rv.network 를 ;239.10.12.1 로 잘못 입력(11/15 13:40)해 다른 multicast 그룹에 붙어 아무 메시지도 받지 못함. STANDBY 서버라 처리 영향은 없음",
+    "category": "RV_CONFIG_ERROR",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "RvResultListener",
+        "checkIdle"
+      ],
+      [
+        "RvTransportWrapper",
+        "open"
+      ]
+    ],
+    "evidence": [
+      "PRC-W-4105 이 PHT-PRC-02 에서만",
+      "TB_RV_RECV_HIST PRC-02 13:40~17:10 수신 0, PRC-01 정상",
+      "SND 송신 정상",
+      "TB_MASTER_CHANGE_HIST common/PHT-PRC-02/rv.network 변경",
+      "Splunk 'RV transport created' network 값"
+    ],
+    "actions": [
+      "rv.network 서버별 설정 삭제(공통값 사용) 후 재기동",
+      "STANDBY 이므로 데이터 재처리는 불필요함을 확인"
+    ]
+  },
+  {
+    "id": "S5",
+    "title": "신규 Reticle 기준정보 등록 지연",
+    "type": "단일",
+    "difficulty": "하",
+    "seen": true,
+    "root_cause": "P0522-V1 Lot 이 신규 Reticle RT-P0522-V1-B1 으로 11/18 08:00 부터 진행됐으나 TB_RETICLE 등록은 11:30 에 되어 그 사이 처리 실패",
+    "category": "MASTER_MISSING_RETICLE",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "ReticleValidator",
+        "validate"
+      ]
+    ],
+    "evidence": [
+      "TB_RETICLE REG_DT 11:30",
+      "TB_LOT_HIST RETICLE_ID=RT-P0522-V1-B1 TRACK_IN 08:00 이후",
+      "TB_PROCESS_HIST SCN_RESULT FAIL"
+    ],
+    "actions": [
+      "(이미 등록됨) 08:00~11:30 실패 Lot 재처리"
+    ]
+  },
+  {
+    "id": "S6",
+    "title": "신규 Product Recipe 매핑 누락",
+    "type": "단일",
+    "difficulty": "하",
+    "seen": true,
+    "root_cause": "신규 Product N3A 첫 투입(12/06 07:41) 시 Recipe PH-N3A-M1-01 이 TB_RECIPE 에 미등록 (11:00 등록)",
+    "category": "MASTER_MISSING_RECIPE",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "RecipeMapper",
+        "resolve"
+      ]
+    ],
+    "evidence": [
+      "TB_RECIPE REG_DT 2026-12-06 11:00",
+      "TB_LOT_HIST PRODUCT=N3A 첫 TRACK_IN 07:41",
+      "PRC-E-4010 다발"
+    ],
+    "actions": [
+      "Recipe 등록 확인 후 N3A Lot 재처리"
+    ]
+  },
+  {
+    "id": "S7",
+    "title": "Scanner wafer reject (정상 사유)",
+    "type": "정상사유",
+    "difficulty": "중",
+    "seen": true,
+    "root_cause": "Scanner 가 wafer 1장을 reject(ALIGN_FAIL 등)하여 Scanner 결과 wafer 수가 Track 보다 1장 적음",
+    "category": "SCANNER_WAFER_REJECT",
+    "verdict": "normal_reason",
+    "no_action": true,
+    "code": [
+      [
+        "LithoCellMatcher",
+        "match"
+      ],
+      [
+        "ScannerResultXmlParser",
+        "parse"
+      ]
+    ],
+    "evidence": [
+      "Splunk pht:prs 'Wafer rejected by scanner, skipped'",
+      "PRC-W-4040 track=N scanner=N-1",
+      "과거 동일 사례 조치 불필요"
+    ],
+    "actions": [
+      "조치 불필요 (reject 사유는 설비 담당 참고)"
+    ]
+  },
+  {
+    "id": "S8",
+    "title": "Recipe Spec 오입력(USL 하향)으로 Dose OOS 오판정",
+    "type": "단일",
+    "difficulty": "중",
+    "seen": false,
+    "root_cause": "P0418-M1 Recipe 의 DOSE USL 을 target+0.3 으로 잘못 낮춰(11/22 08:00) 실제 값 분포는 그대로인데 OOS 판정 다발",
+    "category": "SPEC_MISCONFIG",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "SpecJudge",
+        "judge"
+      ]
+    ],
+    "evidence": [
+      "TB_MASTER_CHANGE_HIST TB_RECIPE_SPEC DOSE USL 변경",
+      "TB_WAFER_SUMMARY DOSE 값 분포 변경 전후 동일",
+      "OOS 가 해당 Recipe 에만 집중"
+    ],
+    "actions": [
+      "Spec 원복(USL 재확인)",
+      "오판정 기간 재판정"
+    ]
+  },
+  {
+    "id": "S9",
+    "title": "파일 안정화 대기 0 → 쓰는 중인 XML 수집",
+    "type": "연쇄",
+    "difficulty": "중",
+    "seen": false,
+    "root_cause": "SCN02_RES 인터페이스 STABLE_WAIT_SEC 를 30→0 으로 변경(11/24 09:00)해 원천 서버가 쓰는 중인 XML 을 수집, 잘린 파일로 파싱 실패",
+    "category": "COLLECT_CONFIG_ERROR",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "FileStabilityChecker",
+        "waitStable"
+      ],
+      [
+        "ScannerResultXmlParser",
+        "parse"
+      ]
+    ],
+    "evidence": [
+      "TB_MASTER_CHANGE_HIST TB_INTERFACE SCN02_RES.STABLE_WAIT_SEC 30→0",
+      "COL-W-1021 동시 발생",
+      "TB_FILE_COLLECT_HIST FILE_SIZE 가 평소보다 작음",
+      "PRS-E-2010 unexpected end"
+    ],
+    "actions": [
+      "STABLE_WAIT_SEC 원복",
+      "잘린 파일 재수집"
+    ]
+  },
+  {
+    "id": "S10",
+    "title": "수집 서버 디스크 Full",
+    "type": "연쇄",
+    "difficulty": "하",
+    "seen": true,
+    "root_cause": "PHT-COL-02 로컬 디스크 Full 로 Scanner 파일 저장 실패",
+    "category": "DISK_FULL",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "FtpCollector",
+        "saveLocal"
+      ]
+    ],
+    "evidence": [
+      "Splunk 'No space left on device'",
+      "COL-02 담당 Scanner 인터페이스만 실패",
+      "PRC-W-4105 연쇄"
+    ],
+    "actions": [
+      "디스크 정리(임시 파일·PURGE)",
+      "실패 파일 재수집"
+    ]
+  },
+  {
+    "id": "S11",
+    "title": "배치 스케줄 중복 등록",
+    "type": "단일",
+    "difficulty": "중",
+    "seen": false,
+    "root_cause": "batch.AGG_HOURLY_2 로 같은 집계 배치가 중복 등록(11/28 10:40)되어 동시에 실행, 중복 방지 장치가 없어 서로 Lock 을 잡고 처리 경로가 Lock timeout",
+    "category": "BATCH_DUPLICATE",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "AggregationBatch",
+        "run"
+      ],
+      [
+        "ProcessHistoryDao",
+        "saveResult"
+      ]
+    ],
+    "evidence": [
+      "TB_BATCH_JOB_HIST 같은 시각 AGG_HOURLY 2건",
+      "TB_MASTER_CHANGE_HIST batch.AGG_HOURLY_2.cron 등록",
+      "MON-E-6021 blocking 세션 (PHT-PRC-02 prc-p01 배치)",
+      "PRC-E-4021 이 매시 05분 이후 집중"
+    ],
+    "actions": [
+      "중복 배치 등록 삭제",
+      "Lock timeout Lot 재처리",
+      "배치 중복 실행 방지 장치 추가"
+    ]
+  },
+  {
+    "id": "S12",
+    "title": "API 서버 재기동 중 UI 접속 (단발성)",
+    "type": "정상사유",
+    "difficulty": "하",
+    "seen": true,
+    "root_cause": "PRC-01 의 API 서버 컴포넌트 재배포(11/29 14:02) 중 UI 가 접속을 시도해 단발성 연결 실패",
+    "category": "API_RESTART",
+    "verdict": "normal_reason",
+    "no_action": true,
+    "code": [
+      [
+        "ApiClient",
+        "SendAsync"
+      ]
+    ],
+    "evidence": [
+      "PRC-W-4301 API server stopping 직전",
+      "API server started 1분 뒤",
+      "이후 UI 알람 없음"
+    ],
+    "actions": [
+      "조치 불필요"
+    ]
+  },
+  {
+    "id": "S13",
+    "title": "마스터 미등록 신규 알람 (Scanner 스키마 4.3)",
+    "type": "미등록",
+    "difficulty": "중",
+    "seen": false,
+    "root_cause": "PHT-SCN-02 SW 3.9.0 업그레이드(12/02 09:30)로 결과 XML schemaVersion 4.3 이 되었으나 PRS 지원 목록(4.1,4.2)에 없어 파싱 중단. 이 알람 코드는 알람 마스터에 미등록",
+    "category": "EQP_SW_CHANGE",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "ScannerResultXmlParser",
+        "checkSchemaVersion"
+      ]
+    ],
+    "evidence": [
+      "TB_ALARM_MASTER 에 PRS-E-2015 없음 (미등록 보고)",
+      "TB_MASTER_CHANGE_HIST SCN-02 SW 변경",
+      "schema.supported.scn 4.3 추가(12/03 15:00)",
+      "PRC-W-4105 연쇄"
+    ],
+    "actions": [
+      "(12/03 조치됨) 4.3 지원 후 실패 파일 재처리",
+      "알람 마스터에 PRS-E-2015 등록"
+    ]
+  },
+  {
+    "id": "S14",
+    "title": "재전송 요청 폭주로 SND 큐 적체",
+    "type": "연쇄",
+    "difficulty": "상",
+    "seen": false,
+    "root_cause": "운영자(OPS-PC-01)가 900 Lot 재전송을 한 번에 요청(11/28 20:30)해 송신 큐 적체 (운영 지침은 50 Lot 이하로 분할)",
+    "category": "REPROCESS_FLOOD",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "ReprocessListener",
+        "onRequest"
+      ]
+    ],
+    "evidence": [
+      "Splunk 'Reprocess request' 대량",
+      "TB_RV_SEND_HIST RESEND_YN=Y 급증",
+      "PRC-W-4031 중복 수신",
+      "rv_operation_guide 50 Lot 제한"
+    ],
+    "actions": [
+      "재전송 요청 분할 안내",
+      "ReprocessListener 요청 수 제한 추가"
+    ]
+  },
+  {
+    "id": "S15",
+    "title": "대용량 Scanner 파일 동시 할당 → 메모리 부족 → swap",
+    "type": "리소스",
+    "difficulty": "상",
+    "seen": true,
+    "root_cause": "4~5GB Scanner 이벤트 파일 3건이 크기를 보지 않는 라운드로빈 할당으로 같은 PHT-PRS-02 에 동시에 들어와 파일 전체 메모리 적재 → 메모리 부족·swap",
+    "category": "RES_MEMORY_LARGE_FILE",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "FileAssigner",
+        "assign"
+      ],
+      [
+        "ParseWorker",
+        "run"
+      ]
+    ],
+    "evidence": [
+      "TB_PARSE_HIST 같은 서버 대용량 3건·PEAK_MEM_MB",
+      "TB_SERVER_RESOURCE_HIST swap 급증",
+      "Splunk Full GC",
+      "PRS-W-2301 파싱 지연",
+      "과거 사례 2026-11-04"
+    ],
+    "actions": [
+      "처리 완료 확인(필요 시 재기동·재처리)",
+      "크기 기반 분배/동시 대용량 처리 제한"
+    ]
+  },
+  {
+    "id": "S16",
+    "title": "프로세스 OOM 종료 → 대기 중이던 Lot 파싱 누락",
+    "type": "리소스",
+    "difficulty": "상",
+    "seen": false,
+    "root_cause": "PHT-PRS-02 prs-p07 이 5GB 이상 Scanner 이벤트 파일을 힙에 올리다 OOM 으로 종료, 같은 워커 큐에 있던 Scanner 결과 파일이 처리되지 못해 해당 Lot 결과 미수신",
+    "category": "RES_OOM",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "ParseWorker",
+        "run"
+      ],
+      [
+        "ProcessWatcher",
+        "onExit"
+      ]
+    ],
+    "evidence": [
+      "TB_PROC_STATUS_HIST OOM·CUR_LOT_ID",
+      "Splunk OutOfMemoryError",
+      "PRS-E-2302",
+      "PRC-W-4105 Lot 의 SCN.RESULT 미수신",
+      "해당 Lot TB_PARSE_HIST 없음"
+    ],
+    "actions": [
+      "CUR_LOT_ID Lot 의 Scanner 결과 재수집·재처리",
+      "대용량 파일 힙 한도 검토"
+    ]
+  },
+  {
+    "id": "S17",
+    "title": "정시 수집 몰림 CPU 단발 초과 (정상 범위)",
+    "type": "정상범위",
+    "difficulty": "중",
+    "seen": true,
+    "root_cause": "정시 이벤트 파일 수집이 몰려 CPU 가 1~2분 80% 초과 후 회복",
+    "category": "CPU_TRANSIENT",
+    "verdict": "noise",
+    "no_action": true,
+    "code": [
+      [
+        "ThresholdChecker",
+        "checkCpu"
+      ]
+    ],
+    "evidence": [
+      "TB_SERVER_RESOURCE_HIST 초과 지속 2분 이내",
+      "연관 업무 알람 없음",
+      "server_resource_guide 판단 기준"
+    ],
+    "actions": [
+      "조치 불필요"
+    ]
+  },
+  {
+    "id": "S18",
+    "title": "EDI 재시도 경고 (정상 범위)",
+    "type": "정상범위",
+    "difficulty": "중",
+    "seen": true,
+    "root_cause": "설비 EDI 일시 응답 지연으로 재시도했고 3회 안에 성공",
+    "category": "EDI_TRANSIENT",
+    "verdict": "noise",
+    "no_action": true,
+    "code": [
+      [
+        "HttpEdiCollector",
+        "request"
+      ]
+    ],
+    "evidence": [
+      "TB_FILE_COLLECT_HIST HTTP ATTEMPT_CNT 2~3 RESULT=OK",
+      "같은 설비 COL-E-1103 연속 없음",
+      "collection_guide EDI 지침"
+    ],
+    "actions": [
+      "조치 불필요"
+    ]
+  },
+  {
+    "id": "S19",
+    "title": "설비 EDI 웹 서비스 다운",
+    "type": "연쇄",
+    "difficulty": "중",
+    "seen": true,
+    "root_cause": "PHT-TRK-04 설비 EDI 서비스 다운으로 Connection refused 연속, 재시도 소진",
+    "category": "EDI_SERVICE_DOWN",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "HttpEdiCollector",
+        "request"
+      ]
+    ],
+    "evidence": [
+      "같은 설비만 COL-E-1103 30분 이상 연속",
+      "다른 설비 EDI 정상",
+      "Splunk Connection refused"
+    ],
+    "actions": [
+      "설비 담당에게 EDI 서비스 점검 요청",
+      "복구 후 누락 EDI 재수집"
+    ]
+  },
+  {
+    "id": "S20",
+    "title": "설비 PC 교체로 SSH 호스트 키 변경",
+    "type": "단일",
+    "difficulty": "하",
+    "seen": true,
+    "root_cause": "PHT-TRK-01 제어 PC 교체(11/19 06:40)로 SSH 호스트 키가 바뀌어 StrictHostKeyChecking 으로 원격 명령 실패",
+    "category": "SSH_HOSTKEY_CHANGED",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "SshCommandExecutor",
+        "execute"
+      ]
+    ],
+    "evidence": [
+      "Splunk 'HostKey has been changed'",
+      "TB_MASTER_CHANGE_HIST PHT-TRK-01.PC_SERIAL 변경",
+      "TRK01_EVT 수집만 실패"
+    ],
+    "actions": [
+      "보안팀 승인 후 known_hosts 갱신",
+      "누락 시간대 이벤트 재수집"
+    ]
+  },
+  {
+    "id": "S21",
+    "title": "대용량 FTP 다운로드 타임아웃",
+    "type": "연쇄",
+    "difficulty": "중",
+    "seen": true,
+    "root_cause": "PHT-SCN-01 이벤트 파일이 4.4~4.9GB 로 커지고 전송 속도가 낮아 TIMEOUT_SEC(1800초) 안에 다운로드 못함",
+    "category": "FTP_TIMEOUT_LARGE_FILE",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "FtpCollector",
+        "download"
+      ]
+    ],
+    "evidence": [
+      "TB_FILE_COLLECT_HIST ELAPSED_MS≈TIMEOUT_SEC·FILE_SIZE 대용량",
+      "같은 인터페이스의 작은 파일은 정상",
+      "Splunk Read timed out"
+    ],
+    "actions": [
+      "수동 재수집",
+      "대용량 파일 타임아웃 상향 검토"
+    ]
+  },
+  {
+    "id": "S22",
+    "title": "앱 DB 계정 비밀번호 만료 → 계정 잠김",
+    "type": "DB",
+    "difficulty": "중",
+    "seen": true,
+    "root_cause": "PHT_APP 비밀번호 만료(90일 주기, 최근 변경 08/27)로 ORA-28001 후 재접속 반복 실패로 계정 잠김(ORA-28000). 전 서버·전 모듈 동시",
+    "category": "DB_ACCOUNT_EXPIRED",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "DbConnectionPool",
+        "createConnection"
+      ]
+    ],
+    "evidence": [
+      "전 서버 동시 COM-F-9002",
+      "ORA-28001 → ORA-28000",
+      "db_operation_guide 계정 정책(90일, 08-27)",
+      "이 시간대 TB_ALARM_HIST·이력 저장 누락",
+      "과거 사례 2026-05-29"
+    ],
+    "actions": [
+      "DBA 잠금 해제·비밀번호 변경",
+      "전 서버 설정 갱신 후 재기동",
+      "저장 실패 이력 재처리"
+    ]
+  },
+  {
+    "id": "S23",
+    "title": "풀 최대 크기 상향 후 세션 한도 초과",
+    "type": "DB",
+    "difficulty": "상",
+    "seen": false,
+    "root_cause": "db.pool.max 를 4→8 로 상향(11/29 18:00)해 7서버×16프로세스×8 이 DB 한도 600 을 넘을 수 있게 되었고, 부하 시간대 세션이 늘어 ORA-00018",
+    "category": "DB_SESSION_LIMIT",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "DbConnectionPool",
+        "createConnection"
+      ]
+    ],
+    "evidence": [
+      "TB_MASTER_CHANGE_HIST db.pool.max 4→8",
+      "TB_DB_SESSION_STAT 합계 600 근접",
+      "TB_DB_POOL_HIST MAX_SIZE=8",
+      "MON-W-6022 → COM-E-9004",
+      "db_operation_guide 풀 계산식"
+    ],
+    "actions": [
+      "db.pool.max 원복(4) 후 재기동",
+      "풀 변경 시 DBA 승인 절차 준수"
+    ]
+  },
+  {
+    "id": "S24",
+    "title": "예외 경로 커넥션 미반환 → 풀 점진 고갈",
+    "type": "DB",
+    "difficulty": "상",
+    "seen": false,
+    "root_cause": "ParseResultDao.saveSummary 가 try-with-resources/finally 없이 커넥션을 쓰다 ORA-01722 예외 경로에서 반환하지 않아 PHT-PRS-01 prs-p09 풀(최대 4)이 고갈",
+    "category": "DB_CONN_LEAK",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "ParseResultDao",
+        "saveSummary"
+      ]
+    ],
+    "evidence": [
+      "COM-E-9003 이 prs-p09 에서만",
+      "TB_DB_POOL_HIST ACTIVE 계단식 증가",
+      "TB_DB_SESSION_HIST INACTIVE+열린 트랜잭션 장기 세션",
+      "Splunk ORA-01722 4건",
+      "코드 close 누락"
+    ],
+    "actions": [
+      "prs-p09 재기동(임시)",
+      "saveSummary try-with-resources 수정",
+      "ORA-01722 원인 입력값 확인"
+    ]
+  },
+  {
+    "id": "S25",
+    "title": "집계 배치 장기 트랜잭션 → Lock 보유",
+    "type": "DB",
+    "difficulty": "상",
+    "seen": false,
+    "root_cause": "운영자가 AGG_DAILY backfill(11/26~12/02)을 수동 실행(12/02 22:00), agg.batch.commit.rows=0 으로 끝에서 한 번 커밋해 2시간 넘게 Lock 보유 → 처리 경로 Lock timeout",
+    "category": "DB_LONG_TX",
+    "verdict": "fault",
+    "no_action": false,
+    "code": [
+      [
+        "AggregationBatch",
+        "run"
+      ],
+      [
+        "ProcessHistoryDao",
+        "saveResult"
+      ]
+    ],
+    "evidence": [
+      "TB_DB_SESSION_HIST BLOCKING_SID·TX_START_DT 22:00",
+      "MON-W-6020 → MON-E-6021",
+      "TB_BATCH_JOB_HIST AGG_DAILY 22:00 시작",
+      "PRC-E-4021 다발"
+    ],
+    "actions": [
+      "DBA 와 blocking 세션 확인 (kill 은 DBA)",
+      "backfill 은 야간 처리량 낮은 시간·분할 커밋으로",
+      "Lock timeout Lot 재처리"
+    ]
+  },
+  {
+    "id": "S26",
+    "title": "DB 정기 점검 일시 단절 (계획된 작업)",
+    "type": "정상사유",
+    "difficulty": "중",
+    "seen": true,
+    "root_cause": "매월 첫째 일요일 02:00~02:10 DB 정기 점검(리스너 재기동)으로 일시 단절 후 자동 회복",
+    "category": "DB_PLANNED_MAINTENANCE",
+    "verdict": "normal_reason",
+    "no_action": false,
+    "code": [
+      [
+        "DbConnectionPool",
+        "createConnection"
+      ]
+    ],
+    "evidence": [
+      "전 서버 02:00~02:07 ORA-12541",
+      "db_operation_guide 점검 일정",
+      "02:07 이후 DB reconnected",
+      "과거 매월 같은 패턴"
+    ],
+    "actions": [
+      "점검 시간대 저장 실패 건 재처리 여부만 확인"
+    ]
+  }
+]

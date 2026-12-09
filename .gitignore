@@ -1,0 +1,19 @@
+# 비밀
+.env
+**/.env
+
+# 강의에서 받은 자료 (재배포 금지)
+guide_docs/
+
+# 생성 데이터 — python simulator/generator/build_all.py 로 똑같이 다시 만든다 (시드 고정)
+# photo_ops.sqlite(약 150MB)는 GitHub 파일 한도(100MB)를 넘는다
+simulator/data/db/
+simulator/data/splunk/
+
+# 실행 결과·캐시
+agent/bench/runs/
+.run/
+__pycache__/
+*.pyc
+*.tmp
+~$*

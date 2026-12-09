@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PHT 공통 로그 설정.
+  - SERVER_ID / PROC_ID 는 워커 기동 시 환경변수로 주입된다 (WorkerProcessPool, pht-worker.sh).
+  - 파일 로그는 Splunk Universal Forwarder 가 index=pht_app 으로 수집한다.
+  - RV advisory 로그(RvTransportWrapper)는 별도 파일로 분리해 sourcetype=pht:rv 로 수집한다.
+-->
+<configuration scan="true" scanPeriod="60 seconds">
+
+    <property name="LOG_DIR" value="${PHT_LOG_DIR:-/data/pht/logs}"/>
+    <property name="LOG_PATTERN"
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [${SERVER_ID}] [${PROC_ID}] [%logger{0}:%line] %msg%n"/>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${LOG_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <appender name="APP" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/${PROC_ID}.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/archive/${PROC_ID}.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <maxFileSize>200MB</maxFileSize>
+            <maxHistory>14</maxHistory>
+            <totalSizeCap>20GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder>
+            <pattern>${LOG_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <appender name="RV" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/rv/${PROC_ID}-rv.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/archive/${PROC_ID}-rv.%d{yyyy-MM-dd}.log.gz</fileNamePattern>
+            <maxHistory>14</maxHistory>
+        </rollingPolicy>
+        <encoder>
+            <pattern>${LOG_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- 알람 로그는 호출 클래스:라인이 찍히도록 AlarmManager 가 caller 위치를 넘긴다 -->
+    <appender name="ASYNC_APP" class="ch.qos.logback.classic.AsyncAppender">
+        <queueSize>8192</queueSize>
+        <discardingThreshold>0</discardingThreshold>
+        <includeCallerData>true</includeCallerData>
+        <appender-ref ref="APP"/>
+    </appender>
+
+    <logger name="com.pht.common.rv.RvTransportWrapper" level="INFO" additivity="true">
+        <appender-ref ref="RV"/>
+    </logger>
+
+    <logger name="com.pht" level="INFO"/>
+    <logger name="org.apache.commons.net" level="WARN"/>
+    <logger name="com.jcraft.jsch" level="WARN"/>
+    <logger name="oracle.jdbc" level="WARN"/>
+
+    <root level="INFO">
+        <appender-ref ref="ASYNC_APP"/>
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

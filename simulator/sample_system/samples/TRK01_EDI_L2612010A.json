@@ -1,0 +1,22 @@
+{
+  "lotId": "L2612010A",
+  "eqpId": "PHT-TRK-01",
+  "recipeId": "PH-P0231-M1-03",
+  "specVersion": "TRK-EDI-1.1",
+  "collectTime": "2026-12-01T09:10:05+09:00",
+  "params": {
+    "COT_SPIN_RPM_SET": 1500,
+    "COT_SPIN_ACCEL_RPMS": 10000,
+    "COT_PR_PUMP_PRESSURE_KPA": 62.5,
+    "COT_PR_DISPENSE_SET_ML": 1.2,
+    "SB_HP_TEMP_SET": 100.0,
+    "SB_TIME_SET_SEC": 60,
+    "PEB_HP_TEMP_SET": 110.0,
+    "PEB_TIME_SET_SEC": 90,
+    "DEV_NOZZLE_FLOW_MLPM": 450,
+    "DEV_TIME_SET_SEC": 60,
+    "CUP_EXH_SET_PA": 35.0,
+    "CHAMBER_TEMP_SET": 23.0,
+    "CHAMBER_HUMIDITY_SET": 45.0
+  }
+}

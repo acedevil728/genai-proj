@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ScannerResult schemaVersion="4.2">
+  <Lot id="L2612010A" product="P0231" layer="M1" recipe="PH-P0231-M1-03"
+       reticle="RT-P0231-M1-A2" eqp="PHT-SCN-01"
+       startTime="2026-12-01T09:02:25" endTime="2026-12-01T09:07:18">
+    <Wafer id="01" slot="1">
+      <Dose>25.12</Dose>
+      <FocusOffset>-0.020</FocusOffset>
+      <Leveling>12.4</Leveling>
+      <AlignResult>PASS</AlignResult>
+      <OverlayX>1.8</OverlayX>
+      <OverlayY>-2.1</OverlayY>
+      <ShotCount>112</ShotCount>
+      <Status>PROCESSED</Status>
+    </Wafer>
+    <Wafer id="02" slot="2">
+      <Dose>25.10</Dose>
+      <FocusOffset>-0.015</FocusOffset>
+      <Leveling>11.9</Leveling>
+      <AlignResult>PASS</AlignResult>
+      <OverlayX>2.0</OverlayX>
+      <OverlayY>-1.7</OverlayY>
+      <ShotCount>112</ShotCount>
+      <Status>PROCESSED</Status>
+    </Wafer>
+    <Wafer id="03" slot="3">
+      <Dose>25.14</Dose>
+      <FocusOffset>-0.022</FocusOffset>
+      <Leveling>12.8</Leveling>
+      <AlignResult>PASS</AlignResult>
+      <OverlayX>1.6</OverlayX>
+      <OverlayY>-2.4</OverlayY>
+      <ShotCount>112</ShotCount>
+      <Status>PROCESSED</Status>
+    </Wafer>
+  </Lot>
+</ScannerResult>

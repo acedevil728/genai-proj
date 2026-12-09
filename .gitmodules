@@ -1,0 +1,3 @@
+[submodule "agent-ui"]
+	path = agent-ui
+	url = https://github.com/acedevil728/chat-ui-with-motion.git
