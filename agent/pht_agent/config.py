@@ -40,6 +40,7 @@ def settings() -> Settings:
     return Settings(
         provider=provider,
         model=os.environ.get("CLAUDE_MODEL", "claude-opus-5-5"),
-        effort=os.environ.get("CLAUDE_EFFORT", "medium"),
+        # PHT_EFFORT: 사고 깊이 (low/medium/high). Claude Code 가 자기 설정을 CLAUDE_EFFORT 로 환경에 두므로 겹치지 않는 이름을 쓴다
+        effort=os.environ.get("PHT_EFFORT", "medium"),
         mask_recipe=os.environ.get("MASK_RECIPE", "true").lower() != "false",
     )
