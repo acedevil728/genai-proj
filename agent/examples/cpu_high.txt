@@ -1,0 +1,1 @@
+2026-11-18 00:01:00.864 WARN  [PHT-COL-01] [mon-agent] [ThresholdChecker:60] ALARM code=MON-W-6001 msg="CPU usage high: server=PHT-COL-01, cpu=81.7%, threshold=80%"

@@ -81,12 +81,47 @@ def run_one(agent, item, case_id, input_text, run_dir):
         r = agent.run_case(item, input_text, out)
         (out / "report.json").write_text(json.dumps(r.get("result"), ensure_ascii=False, indent=2), encoding="utf8")
         (out / "report.md").write_text(r.get("report_md") or "", encoding="utf8")
-        meta.update(ok=True, stop=r.get("stop"), usage=r.get("usage") or {})
+        meta.update(ok=True, stop=r.get("stop"), usage=r.get("usage") or {},
+                    validation_errors=r.get("validation_errors") or [])
     except Exception as e:  # 한 케이스 실패가 전체를 멈추지 않게
         meta.update(ok=False, error=f"{type(e).__name__}: {e}", tb=traceback.format_exc(limit=5))
     meta["elapsed_sec"] = round(time.time() - t0, 2)
     (out / "case_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf8")
     return meta
+
+
+def rerun_failed(run_dir: Path, workers: int):
+    """하네스 오류·네트워크 오류 등으로 결과가 아예 없는 케이스만 다시 돌린다. 틀린 답은 다시 돌리지 않는다."""
+    meta = json.loads((run_dir / "run_meta.json").read_text(encoding="utf8"))
+    if meta["set"] == "test":
+        sys.exit("테스트셋 run 은 다시 돌리지 않는다")
+    failed = []
+    for cid in meta["case_ids"]:
+        cm = run_dir / "cases" / cid / "case_meta.json"
+        if not cm.exists() or not json.loads(cm.read_text(encoding="utf8")).get("ok"):
+            failed.append(cid)
+    if not failed:
+        sys.exit("다시 돌릴 실패 케이스가 없음")
+    agent = importlib.import_module(AGENTS[meta["agent"]])
+    if agent.META().get("config_hash") != meta["agent_meta"].get("config_hash"):
+        sys.exit("프롬프트·Tool·Skill 이 그 run 이후 바뀌었다 — 섞이지 않게 새 run 으로 돌릴 것")
+    if meta["item"] == "alarm":
+        inputs = dict(alarm_cases(meta["set"], set(failed)))
+    else:
+        inputs = {c: c for c in failed}
+    for cid in failed:  # 실패한 호출 기록은 따로 보관
+        t = run_dir / "cases" / cid / "trace.jsonl"
+        if t.exists():
+            t.replace(t.with_name("trace.failed.jsonl"))
+    print(f"{run_dir.name}: 실패 {len(failed)}건 다시 실행 — {' '.join(failed)}")
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        for m in ex.map(lambda c: run_one(agent, meta["item"], c, inputs[c], run_dir), failed):
+            print(f"  {m['case_id']} {m['elapsed_sec']}s {'ok' if m['ok'] else '실패 ' + m['error'][:80]}", flush=True)
+    meta.setdefault("reruns", []).append({"at": datetime.now().isoformat(timespec="seconds"), "cases": failed,
+                                          "reason": "실행 실패(예외) 케이스만 재실행"})
+    (run_dir / "run_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf8")
+    from bench import score
+    score.score_run(run_dir, print_summary=True)
 
 
 def main():
@@ -101,7 +136,12 @@ def main():
     ap.add_argument("--final", action="store_true", help="테스트셋 실행에 필요 (개선을 마친 뒤 한 번)")
     ap.add_argument("--force", action="store_true", help="테스트셋을 이미 돌렸어도 다시 (기록에 남음)")
     ap.add_argument("--no-score", action="store_true")
+    ap.add_argument("--rerun-failed", metavar="RUN_DIR",
+                    help="그 run 에서 실행 자체가 실패한(예외) 케이스만 같은 폴더에서 다시 돌린다 (기록에 남음)")
     args = ap.parse_args()
+
+    if args.rerun_failed:
+        return rerun_failed(Path(args.rerun_failed), args.workers)
 
     if args.set == "test":
         if not args.final:

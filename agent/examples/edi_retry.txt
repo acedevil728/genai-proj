@@ -1,0 +1,1 @@
+2026-11-12 03:21:50.009 WARN  [PHT-COL-01] [col-p07] [HttpEdiCollector:118] ALARM code=COL-W-1102 lot=L2611124I eqp=PHT-TRK-03 txid=TX20261112032140-0001 msg="EDI request retry: eqp=PHT-TRK-03, attempt=2, cause=HttpTimeoutException: request timed out"

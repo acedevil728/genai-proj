@@ -21,16 +21,28 @@ Agent 는 직접 구현한 Tool 호출 루프(Python)이고, LLM 은 Anthropic A
 agent/
   CLAUDE.md, .claude/          개발 규칙, 개발용 권한·Hook (정답 폴더 수정·.env 열람 차단)
   .env.example                 키 이름만 — agent/.env 로 복사해서 직접 채움 (제출 제외)
-  pht_agent/                   Agent 본체 — 루프, LLM Adapter, 마스킹, 저장 전 검증 (1단계)
+  cli.py                       check / analyze / consistency (명령줄 실행)
+  pht_agent/                   Agent 본체
+    runner.py                  실행 진입점: 프롬프트 조립 → 루프 → 저장 전 검증(1회 재작성) → 마스킹 복원
+    loop.py                    Tool 호출 루프 (상한·호출 기록·덧붙이기만)
+    llm.py                     LLM Adapter — ClaudeProvider (사내 LLM Provider 는 4단계)
+    masking.py                 Recipe ID 마스킹·복원·누출 검사
+    validate.py                리포트 JSON 블록 검증 (분류표·판정 구분·근거)
+    code_index.py              코드 속 알람 발생 위치 정적 추출 (결정적)
+    baseline.py                B0: Tool 없이 알람 문장만 (비교 기준)
+    config.py, paths.py        .env 설정, 읽기 허용 경로
+    prompts/                   시스템 프롬프트 (아이템 1·2)
     result_schema.py           결과 형식 (Agent 가 내고 채점이 읽음)
-  tools/                       Tool 스크립트 (1단계)
-  skills/                      SKILL.md (1단계)
+  tools/                       Tool 8개 — 모듈마다 SPEC(설명·입력 스키마) + run(), `python -m tools.<이름>` 으로 단독 실행
+  skills/                      SKILL.md 2개 (alarm-report, consistency-report) — use_skill 로 필요할 때 읽음
+  examples/                    데모용 알람 (평가셋·테스트셋에 없음)
   bench/
-    split.py                   정답셋 78건 → 평가셋 58 / 테스트셋 20 (시드 고정, 결과는 simulator/eval/split.json)
+    split.py                   정답셋 82건 → 평가셋 61 / 테스트셋 21 (시드 고정, 결과는 simulator/eval/split.json)
     run_eval.py                일괄 실행 (케이스별 리포트·호출 기록·토큰·시간) → 자동 채점
     score.py                   채점 · --compare 로 풀림/나빠짐
     test_score.py              채점기 자체 점검
     dummy_agent.py             파이프라인 점검용 가짜 Agent
+    show_case.py               케이스 하나 들여다보기 (Tool 호출 순서·정답 비교)
     traps.md                   함정 목록 (파일 · 함정 · 겨냥한 문항)
     work_examples.md           업무 한 건 먼저 적기 (입력 → 정답 3건)
     runs/                      실행 결과

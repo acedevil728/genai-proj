@@ -47,6 +47,21 @@ def messy_cases(by_id):
     return [("X01", "C001", chat_wrapped), ("X02", "C007", ui_table), ("X03", "C057", pasted_twice), ("X04", "C049", short_note)]
 
 
+# 3. 단서 없는 입력 (Y01~Y04): 메시지에서 결정적 단서(cause=, code=, msg=ORA…, lastCause=)를 뺀 알람.
+#    운영 화면은 메시지를 줄여 보여 주는 경우가 많다. 원인은 로그·DB 를 조회해야 나온다. 정답은 원본과 같다.
+NO_CLUE = [("Y01", "C003"), ("Y02", "C058"), ("Y03", "C051"), ("Y04", "C060")]
+CLUE_RE = re.compile(r",\s*(?:cause|lastCause|code|msg)=.*$")
+
+
+def strip_clue(text: str) -> str:
+    if text.lstrip().startswith("{"):
+        d = json.loads(text)
+        d["message"] = CLUE_RE.sub("", d["message"])
+        return json.dumps(d, ensure_ascii=False)
+    m = re.search(r'msg="([^"]*)"', text)
+    return text[:m.start()] + f'msg="{CLUE_RE.sub("", m.group(1))}"' + text[m.end():]
+
+
 def unanswerable_cases():
     return [
         {"case_id": "U01", "scenario": "U-NOCODE", "input_format": "log",
@@ -85,6 +100,10 @@ def build(eval_dir: Path = EVAL):
     for new_id, src_id, make in messy_cases(src):
         s = src[src_id]
         out.append({**s, "case_id": new_id, "input_format": "messy", "input": make(s), "source_case": src_id, "trap": "messy"})
+    for new_id, src_id in NO_CLUE:
+        s = src[src_id]
+        out.append({**s, "case_id": new_id, "input_format": "no_clue", "input": strip_clue(s["input"]),
+                    "source_case": src_id, "trap": "no_clue"})
     for u in unanswerable_cases():
         out.append({"case_id": u["case_id"], "scenario": u["scenario"], "input_format": u["input_format"], "input": u["input"],
                     "alarm_in_db": False, "type": "답없음", "difficulty": "중", "seen_in_history": False, "trap": "unanswerable",

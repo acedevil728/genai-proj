@@ -1,5 +1,5 @@
 {
-  "seconds": 57.3,
+  "seconds": 56.4,
   "lots": 6862,
   "files": 26474,
   "rv_messages": 74502,
@@ -87,7 +87,7 @@
     "TB_DB_POOL_HIST": 224560
   },
   "eval_cases": 70,
-  "eval_extra_cases": 8,
+  "eval_extra_cases": 12,
   "eval_missing": [],
   "code_index_warnings": []
 }

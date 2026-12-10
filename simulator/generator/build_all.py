@@ -29,6 +29,7 @@ import contract as C  # noqa: E402
 from gen import evalset, history, scenarios, schema, world  # noqa: E402
 from gen.code_index import CodeIndex  # noqa: E402
 import extra_cases  # noqa: E402
+import extra_traps  # noqa: E402
 from gen.common import DETAIL_END, DETAIL_START, SEED, Out, Rng, ts  # noqa: E402
 from gen.ops import Ops  # noqa: E402
 from gen.pipeline import Pipeline  # noqa: E402
@@ -168,7 +169,7 @@ def main():
         "# 정답셋 (Agent 접근 금지)\n\n이 폴더는 평가 전용이다. Agent 의 파일 Tool 허용 경로에 넣지 않는다.\n\n"
         "- scenarios.json: 시나리오별 정답 (근본 원인, 카테고리, 판정, 코드 위치, 필수 근거, 기대 조치)\n"
         "- eval_set.jsonl: 평가 케이스 (입력 알람 = 실제 생성된 알람의 로그 라인 또는 이벤트 JSON)\n"
-        "- eval_extra.jsonl: 추가 케이스 — 지저분한 입력(X), 답이 없는 문항(U) (extra_cases.py)\n"
+        "- eval_extra.jsonl: 추가 케이스 — 지저분한 입력(X), 단서 없는 입력(Y), 답이 없는 문항(U) (extra_cases.py)\n"
         "- split.json: 평가셋/테스트셋 분할 (agent/bench/split.py 가 만듦, 이 스크립트는 건드리지 않음)\n"
         "- alarm_in_code_truth.csv: 코드 내 알람 정답본 (정적 추출 평가용)\n"
         "- generation_report.json: 생성 통계, 경고\n", encoding="utf8")
@@ -189,6 +190,8 @@ def main():
             wr.writerow([code, level, module, typ, "", "", "", "", "", "(코드에서 삭제됨)", "Y", "dead"])
 
     extra = extra_cases.build(EVAL)
+    traps = extra_traps.apply(DATA)  # 오도하는 과거 사례·경쟁 원인 로그·읽히는 지시문 (정답은 그대로)
+    print("extra traps:", traps, flush=True)
 
     report = dict(
         seconds=round(time.time() - t_start, 1),

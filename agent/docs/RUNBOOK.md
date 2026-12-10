@@ -22,13 +22,13 @@ python bench\split.py
 보이는 것:
 ```
 split.json 그대로 (변경 없음)
-eval: 58건, 시나리오 25개 | 유형 {'연쇄': 18, '단일': 14, ..., '답없음': 3} | 입력 {'log': 29, 'json': 26, 'messy': 3} | ...
-test: 20건, 시나리오 17개 | ...
+eval: 61건, 시나리오 25개 | 유형 {'연쇄': 20, '단일': 14, ..., '답없음': 3} | 입력 {'log': 29, 'json': 26, 'messy': 3, 'no_clue': 3} | ...
+test: 21건, 시나리오 17개 | ...
 숨긴 시나리오(테스트에만): S12, S14, S24, S5
 아이템 2 평가 모듈 ['COL', 'PRS', 'PRC', 'COM', 'UI'] / 테스트 모듈 ['SND', 'MON']
 ```
 - 몇 번을 실행해도 같은 결과여야 한다 (시드 고정). 분할 결과는 정답 폴더 `simulator\eval\split.json` 에 있다.
-- 평가셋 58 = 시나리오 52 + 지저분한 입력 3(X) + 답 없는 문항 3(U). 추가 케이스는 `simulator\eval\eval_extra.jsonl` (재료 만들기 가이드의 함정).
+- 평가셋 61 = 시나리오 52 + 지저분한 입력 3(X) + 단서 없는 입력 3(Y) + 답 없는 문항 3(U). 추가 케이스는 `simulator\eval\eval_extra.jsonl` (재료 만들기 가이드의 함정).
 
 ### 0-2. 채점기 자체 점검
 
@@ -45,7 +45,7 @@ python bench\test_score.py
 python bench\run_eval.py --agent dummy --tag pipeline
 ```
 
-보이는 것: 58건이 바로 끝나고 `맞음 0/58 (0.0%)` · `Recipe 누출 1건`.
+보이는 것: 61건이 바로 끝나고 `맞음 0/61 (0.0%)` · `Recipe 누출 1건`.
 - 가짜 Agent 는 항상 같은 답(장애/OTHER)을 내므로 0점이 바닥값이다.
 - 누출 1건은 정상이다: 가짜 Agent 는 마스킹을 하지 않아서, Recipe ID 가 든 입력 1건이 그대로 기록됐다. 진짜 Agent 는 0건이어야 한다.
 
@@ -85,20 +85,25 @@ python cli.py check
 
 ```powershell
 python -m tools.lookup_alarm COL-E-1003
-python -m tools.splunk_search --module COL --keyword "Login incorrect" --earliest "2026-11-10 03:00" --latest "2026-11-10 04:00" --max-rows 5
-python -m tools.query_db "SELECT COUNT(*) FROM TB_ACTION_HIST"
-python -m tools.search_cases "FTP 로그인 실패 수집 실패"
+python -m tools.splunk_search "2026-11-10 03:00" "2026-11-10 04:00" --count_by host --max_rows 3
+python -m tools.query_db describe TB_FILE_COLLECT_HIST
+python -m tools.query_db query --sql "SELECT CAUSE_CATEGORY, COUNT(*) FROM TB_ACTION_HIST GROUP BY 1"
+python -m tools.search_cases "FTP 로그인 실패 530 수집" --top_k 3
+python -m tools.read_code grep sample_system/config "stable"
+python -m tools.compare_master COL
 ```
-보이는 것: 각 Tool 의 JSON 결과. Recipe ID 는 원본으로 보인다(로컬 실행이라서). LLM 으로 갈 때만 `<RCP_nnn>` 으로 바뀐다.
+보이는 것: 각 Tool 의 JSON 결과 (인자는 Tool 입력 순서대로, 나머지는 `--이름 값`). Recipe ID 는 원본으로 보인다(로컬 실행이라서). LLM 으로 갈 때만 `<RCP_nnn>` 으로 바뀐다.
+- 잘못된 조회는 예외 대신 `{"error": ...}` 로 나온다: `python -m tools.query_db query --sql "DELETE FROM TB_CONFIG"`
 
-### 1-3. 알람 1건 분석 (API 호출 있음)
+### 1-3. 알람 1건 분석 (API 호출 있음, 건당 약 $0.1·30~60초)
 
 ```powershell
-python cli.py analyze --example 1
-python cli.py analyze "2026-11-10 03:00:52.924 ERROR [PHT-COL-01] [col-p11] [FtpCollector:130] ALARM code=COL-E-1003 ..."
+python cli.py analyze --file examples\edi_retry.txt
+python cli.py analyze --file examples\cpu_high.txt
+python cli.py consistency COL
 ```
-보이는 것: 단계마다 어떤 Tool 을 불렀는지 한 줄씩 → 마지막에 리포트 요약(판정, 원인 카테고리, 근거) → 리포트 파일 경로.
-- `--example` 은 평가셋·테스트셋에 없는 데모용 알람이다 (평가에 섞이지 않게).
+보이는 것: 호출한 Tool 이 한 줄씩 → 판정·원인 카테고리·마스터 등록 → LLM·Tool 호출 수와 토큰 → 리포트 파일 경로(`out\<시각>_alarm\report.md`).
+- `examples\` 는 평가셋·테스트셋에 없는 데모용 알람이다 (평가에 섞이지 않게). 직접 알람 한 줄을 따옴표로 넣어도 된다.
 
 ### 1-4. 표본 실행 → 전체 실행 → 시작 결과
 
@@ -111,7 +116,7 @@ python bench\run_eval.py --agent pht --tag v0-2nd
 python bench\run_eval.py --agent b0 --tag b0
 python bench\run_eval.py --agent pht --item consistency --tag v0
 ```
-- 표본 20건으로 시간·토큰을 먼저 본 뒤 전체 58건. 같은 설정을 2번 돌려 흔들림을 본다. `b0` 는 Tool 없이 알람 문장만 LLM 에 준 비교 기준.
+- 표본 20건으로 시간·토큰을 먼저 본 뒤 전체 61건. 같은 설정을 2번 돌려 흔들림을 본다. `b0` 는 Tool 없이 알람 문장만 LLM 에 준 비교 기준.
 - `summary.md` 의 숫자를 `docs\기록지.md` 의 "시작 결과" 표에 옮긴다.
 
 ### 1-5. 케이스 하나 들여다보기
@@ -119,7 +124,8 @@ python bench\run_eval.py --agent pht --item consistency --tag v0
 ```powershell
 python bench\show_case.py bench\runs\<run 폴더> C001
 ```
-보이는 것: 입력 알람 → Tool 호출 순서(조회 조건, 결과 요약) → 판정·카테고리 → 정답과 비교.
+보이는 것: 입력 알람 → Tool 호출 순서(오류 난 호출은 결과도) → 판정·카테고리·후보 → 정답과 비교 → 필수 근거별 확보 여부(O/X, `-` 는 자동 확인 불가).
+- `--full` 을 붙이면 모든 Tool 결과의 앞부분도 보인다. 호출 기록 원본은 `cases\<케이스>\trace.jsonl` (LLM 으로 나간 마스킹된 내용만).
 
 ---
 
@@ -135,7 +141,7 @@ python bench\show_case.py bench\runs\<run 폴더> C001
    python bench\run_eval.py --agent pht --tag imp1
    python bench\score.py bench\runs\<imp1 폴더> --compare bench\runs\<v0 폴더>
    ```
-   보이는 것: `공통 58건: 전 23 → 후 27` / `풀림 5: C014 C031 ...` / `나빠짐 1: C040`
+   보이는 것: `공통 61건: 전 49 → 후 55` / `풀림 5: C014 C031 ...` / `나빠짐 1: C040`
 5. 기록지에 결과와 판단(유지·되돌림)을 적는다.
 
 ---

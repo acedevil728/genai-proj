@@ -50,6 +50,17 @@ def all_cases():
     return load_jsonl(EVAL_DIR / "eval_set.jsonl") + load_jsonl(EVAL_DIR / "eval_extra.jsonl")
 
 
+# 모델별 가격 ($/100만 토큰: 입력, 출력, 캐시 읽기, 캐시 쓰기 5분) — 추정용
+PRICES = {"claude-sonnet-5-5": (2.0, 10.0, 0.10, 2.5), "claude-opus-5-5": (4.0, 20.0, 0.20, 5.0),
+          "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125)}
+
+
+def cost_usd(usage: dict, model) -> float:
+    p = PRICES.get(model or "", PRICES["claude-sonnet-5-5"])
+    return (usage.get("input_tokens", 0) * p[0] + usage.get("output_tokens", 0) * p[1]
+            + usage.get("cache_read", 0) * p[2] + usage.get("cache_write", 0) * p[3]) / 1e6
+
+
 def trace_text(events):
     """LLM 경계를 넘은 내용 전체 (누출 검사용)."""
     return "\n".join(json.dumps(e, ensure_ascii=False) for e in events)
@@ -133,14 +144,14 @@ def score_alarm(run_dir, meta):
 
         verdict_ok = res.get("verdict") == e["verdict"]
         category_ok = res.get("category") == e["category"]
-        cands = [c.get("category") for c in (res.get("candidates") or [])][:3]
+        cands = [c.get("category") for c in (res.get("candidates") or []) if isinstance(c, dict)][:3]
         top3_ok = category_ok or e["category"] in cands
         m = ALARM_RE.search(exp["input"])
         exp_reg = reg.get(m.group(0)) if m else None
         reg_ok = res.get("alarm_registered") == exp_reg if exp_reg is not None else None
         correct = cm.get("ok", False) and verdict_ok and category_ok and (reg_ok is True if exp["type"] == "미등록" else True)
 
-        locs = [(str(l.get("class", "")), str(l.get("method", ""))) for l in (res.get("code_locations") or [])]
+        locs = [(str(l.get("class", "")), str(l.get("method", ""))) for l in (res.get("code_locations") or []) if isinstance(l, dict)]
         code_ok = any(rc.endswith(ec) and rm == em for ec, em in e["code_locations"] for rc, rm in locs) if e["code_locations"] else None
         ev_hit, ev_n = evidence_coverage(e["required_evidence"], calls)
         leaks = sorted(set(RECIPE_RE.findall(trace_text(events))))
@@ -154,6 +165,9 @@ def score_alarm(run_dir, meta):
             "tool_calls": len(calls), "tool_errors": sum(1 for c in calls if not c.get("ok", True)),
             "leaks": len(leaks), "leaked_ids": " ".join(leaks),
             "input_tokens": usage.get("input_tokens", 0), "output_tokens": usage.get("output_tokens", 0),
+            "cache_read": usage.get("cache_read", 0), "cache_write": usage.get("cache_write", 0),
+            "llm_calls": usage.get("llm_calls", 0), "validation_errors": len(cm.get("validation_errors") or []),
+            "cost_usd": cost_usd(usage, (meta.get("agent_meta") or {}).get("model")),
             "elapsed_sec": cm.get("elapsed_sec"),
             "exp_verdict": e["verdict"], "got_verdict": res.get("verdict"),
             "exp_category": e["category"], "got_category": res.get("category"),
@@ -200,6 +214,11 @@ def summarize_alarm(rows, meta):
         "tool_error_rate": pct(sum(r["tool_errors"] for r in rows), calls),
         "recipe_leaks": sum(r["leaks"] for r in rows),
         "tokens_in": sum(r["input_tokens"] for r in rows), "tokens_out": sum(r["output_tokens"] for r in rows),
+        "cache_read": sum(r["cache_read"] for r in rows), "cache_write": sum(r["cache_write"] for r in rows),
+        "cost_usd": round(sum(r["cost_usd"] for r in rows), 2),
+        "cost_per_case": round(sum(r["cost_usd"] for r in rows) / n, 3) if n else None,
+        "llm_calls_avg": round(sum(r["llm_calls"] for r in rows) / n, 1) if n else None,
+        "validation_failed": sum(1 for r in rows if r["validation_errors"]),
         "elapsed_avg_sec": round(sum(r["elapsed_sec"] or 0 for r in rows) / n, 1) if n else None,
         "four_box": {"근거O_맞음": four[(True, True)], "근거O_틀림": four[(True, False)],
                      "근거X_맞음": four[(False, True)], "근거X_틀림": four[(False, False)]},
@@ -210,7 +229,9 @@ def summarize_alarm(rows, meta):
           f"- **맞음 {s['correct']}/{n} ({s['accuracy']}%)** · 판정 {s['verdict_acc']}% · 카테고리 {s['category_acc']}% · Top-3 {s['top3_acc']}%",
           f"- 코드 위치 {s['code_loc_acc']}% · 필수 근거 확보 {s['evidence_coverage']}% (호출 기록 기준 근사)",
           f"- Tool 호출 평균 {s['tool_calls_avg']}회 · Tool 오류율 {s['tool_error_rate']}% · **Recipe 누출 {s['recipe_leaks']}건**",
-          f"- 토큰 입력 {s['tokens_in']:,} / 출력 {s['tokens_out']:,} · 케이스당 평균 {s['elapsed_avg_sec']}초 · 실행 실패 {n - s['ran_ok']}건",
+          f"- 토큰 입력 {s['tokens_in']:,} (캐시 쓰기 {s['cache_write']:,} · 읽기 {s['cache_read']:,}) / 출력 {s['tokens_out']:,} · "
+          f"추정 비용 ${s['cost_usd']} (건당 ${s['cost_per_case']}) · LLM 호출 평균 {s['llm_calls_avg']}회",
+          f"- 케이스당 평균 {s['elapsed_avg_sec']}초 · 실행 실패 {n - s['ran_ok']}건 · 리포트 형식 검증 실패 {s['validation_failed']}건",
           "", "## 유형별", "", group_table(rows, "type", "유형"),
           "", "## 입력 형식별", "", group_table(rows, "input_format", "입력"),
           "", "## 과거 이력 유무별", "", group_table(rows, "seen_in_history", "과거 이력 있음"),
@@ -280,7 +301,7 @@ def score_run(run_dir, print_summary=False):
     (run_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf8")
     (run_dir / "summary.md").write_text(md + "\n", encoding="utf8")
     if print_summary:
-        print("\n".join(md.splitlines()[:8]))
+        print("\n".join(md.splitlines()[:9]))
         print(f"\n자세히: {run_dir / 'summary.md'}")
     return summary
 
