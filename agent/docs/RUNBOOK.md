@@ -159,10 +159,14 @@ python bench\pack_submit.py
 ```
 보이는 것: 제출 ZIP 경로, 들어간 파일 수, `.env`·키·실데이터 검사 결과.
 
-### (선택) 화면으로 보기
+### (선택) 화면으로 보기 — 실제 Agent 연결
 
 ```powershell
-python service.py
-..\agent-ui\start.cmd -Mode live
+..\agent-ui\start.cmd
 ```
-- 브라우저에서 알람을 넣으면 진행 단계와 리포트가 화면에 나온다 (시간이 남을 때만 만든다).
+- `agent\service.py` 두 개(8100 알람 분석, 8101 정합성 점검) + UI 백엔드(8080) + 웹 UI(5173)가 뜬다. 종료는 `..\agent-ui\stop.cmd`.
+- 우상단 **테스트 질문** 버튼: 평가셋 61건의 입력(정답 없음)과 데모 알람을 검색·유형별로 골라 바로 분석한다.
+- 화면에서 보이는 것: 단계별 진행(Tool 호출이 어느 단계인지), 근거 카드(코드·DB 행·로그 줄·과거 사례), 판정 배지·리포트, Recipe 토큰 복원표.
+- 분석 1건 = 실제 API 호출(약 $0.14, 30~60초). 기록은 `agent\out\service\<item>\` 에 남아 재시작해도 이력이 보인다.
+- Agent 서비스만 따로: `python service.py --item alarm --port 8100` (평가 실행 `bench\run_eval.py` 와는 별개 — 설정 지문이 같으면 같은 Agent).
+- 평가셋 질문 목록을 다시 만들 때: `python bench\export_questions.py`

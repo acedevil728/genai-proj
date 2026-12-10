@@ -46,6 +46,10 @@
   .pt h4 { margin: 0 0 4px; font-size: 15px; }
   .pt p { margin: 4px 0; }
   .note { color: var(--muted); font-size: 13.5px; }
+  figure.diagram { margin: 14px 0 22px; }
+  figure.diagram svg { display: block; width: 100%; height: auto; }
+  figure.wide { position: relative; left: 50%; transform: translateX(-50%); width: min(1340px, calc(100vw - 32px)); }
+  figcaption { color: var(--muted); font-size: 13.5px; margin-top: 8px; max-width: 1040px; margin-left: auto; margin-right: auto; }
   footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
 </style>
 </head>
@@ -117,14 +121,211 @@
 
 <h2>3. 구현한 것</h2>
 
-<div class="flow">
-  <span class="box">알람 입력<br><span class="note">로그 줄 / JSON / 붙여 넣은 글</span></span><span class="arrow">→</span>
-  <span class="box">마스킹<br><span class="note">Recipe ID → &lt;RCP_001&gt;</span></span><span class="arrow">→</span>
-  <span class="box"><b>Tool 호출 루프</b><br><span class="note">Claude API · 상한 · 호출 기록</span></span><span class="arrow">⇄</span>
-  <span class="box">Tool 6개<br><span class="note">알람정의·코드·로그·DB·사례·Skill</span></span><span class="arrow">→</span>
-  <span class="box">저장 전 검증<br><span class="note">실패 시 1회 재작성</span></span><span class="arrow">→</span>
-  <span class="box">리포트 md + JSON<br><span class="note">로컬에서 Recipe 복원</span></span>
-</div>
+<h3>메서드 수준 구조</h3>
+<figure class="diagram wide">
+<svg viewBox="0 0 1330 610" role="img" aria-label="메서드 수준 구조: cli.run 과 run_eval.run_one 이 runner.run_case 를 부르고, run_case 는 입력을 마스킹한 뒤 loop.run_loop 를 돌린다. run_loop 는 매 단계 ClaudeProvider.chat 으로 Claude API 를 부르고, tool_use 가 오면 tools 의 run() 을 실행해 결과를 마스킹해 붙인다. 각 Tool 은 code_index, 코드·문서, Splunk 로그, SQLite, SKILL.md 를 읽는다. 최종 답은 validate.check_alarm 이 검사하고 실패하면 한 번 다시 쓰게 한다. 실행이 끝나면 score.score_run 이 기록과 정답을 대조한다." font-family="Pretendard, 'Malgun Gothic', system-ui, sans-serif" fill="currentColor">
+  <defs>
+    <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+    </marker>
+    <marker id="arwA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" style="color: var(--accent)">
+      <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+
+  <!-- ===== 열 1: 진입점 ===== -->
+  <g>
+    <rect x="20" y="40" width="160" height="80" rx="8" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.45"/>
+    <text x="32" y="62" font-size="13" font-weight="700">cli.py</text>
+    <text x="34" y="88" font-size="12.5" font-family="Consolas, monospace">run()</text>
+    <text x="34" y="108" font-size="12.5" font-family="Consolas, monospace" fill-opacity="0.7">cmd_check()</text>
+  </g>
+  <g>
+    <rect x="20" y="170" width="160" height="100" rx="8" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.45"/>
+    <text x="32" y="192" font-size="13" font-weight="700">bench/run_eval.py</text>
+    <text x="34" y="218" font-size="12.5" font-family="Consolas, monospace">main()</text>
+    <text x="34" y="238" font-size="12.5" font-family="Consolas, monospace">run_one()</text>
+    <text x="34" y="258" font-size="12.5" font-family="Consolas, monospace" fill-opacity="0.7">rerun_failed()</text>
+  </g>
+
+  <!-- ===== 열 2: 실행 진입 ===== -->
+  <g>
+    <rect x="275" y="40" width="190" height="165" rx="8" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.45"/>
+    <text x="287" y="62" font-size="13" font-weight="700">pht_agent/runner.py</text>
+    <text x="289" y="88" font-size="12.5" font-family="Consolas, monospace" font-weight="700">run_case()</text>
+    <text x="289" y="110" font-size="12.5" font-family="Consolas, monospace">system_prompt()</text>
+    <text x="289" y="130" font-size="12.5" font-family="Consolas, monospace">category_table()</text>
+    <text x="289" y="150" font-size="12.5" font-family="Consolas, monospace">config_hash() · META()</text>
+    <text x="289" y="170" font-size="12.5" font-family="Consolas, monospace">fallback_result()</text>
+    <text x="289" y="192" font-size="11" fill-opacity="0.65">← config.settings() · .env</text>
+  </g>
+  <g>
+    <rect x="275" y="225" width="190" height="58" rx="8" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.45"/>
+    <text x="287" y="247" font-size="13" font-weight="700">baseline.py (B0)</text>
+    <text x="289" y="271" font-size="12.5" font-family="Consolas, monospace">run_case()</text>
+  </g>
+
+  <!-- ===== 열 3: 루프·마스킹·검증 ===== -->
+  <g>
+    <rect x="595" y="40" width="195" height="100" rx="8" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.45"/>
+    <text x="607" y="62" font-size="13" font-weight="700">loop.py</text>
+    <text x="609" y="88" font-size="12.5" font-family="Consolas, monospace" font-weight="700">run_loop()</text>
+    <text x="609" y="110" font-size="12.5" font-family="Consolas, monospace">api_tools()</text>
+    <text x="609" y="130" font-size="12.5" font-family="Consolas, monospace">Trace.event()</text>
+  </g>
+  <g style="color: var(--accent)">
+    <rect x="595" y="170" width="195" height="100" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="1.5"/>
+    <text x="607" y="192" font-size="13" font-weight="700">masking.py · Masker</text>
+  </g>
+  <g>
+    <text x="609" y="218" font-size="12.5" font-family="Consolas, monospace">mask()</text>
+    <text x="609" y="238" font-size="12.5" font-family="Consolas, monospace">unmask_obj() · unmask()</text>
+    <text x="609" y="258" font-size="12.5" font-family="Consolas, monospace">leaks()</text>
+  </g>
+  <g>
+    <rect x="595" y="300" width="195" height="100" rx="8" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.45"/>
+    <text x="607" y="322" font-size="13" font-weight="700">validate.py</text>
+    <text x="609" y="348" font-size="12.5" font-family="Consolas, monospace">check_alarm()</text>
+    <text x="609" y="368" font-size="12.5" font-family="Consolas, monospace">check_consistency()</text>
+    <text x="609" y="388" font-size="12.5" font-family="Consolas, monospace">extract_json() · categories()</text>
+  </g>
+
+  <!-- ===== 열 4: LLM · Tool ===== -->
+  <g>
+    <rect x="900" y="40" width="200" height="80" rx="8" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.45"/>
+    <text x="912" y="62" font-size="13" font-weight="700">llm.py · ClaudeProvider</text>
+    <text x="914" y="88" font-size="12.5" font-family="Consolas, monospace" font-weight="700">chat()</text>
+    <text x="914" y="108" font-size="12.5" font-family="Consolas, monospace">usage_dict()</text>
+  </g>
+  <g>
+    <rect x="900" y="150" width="200" height="262" rx="8" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.45"/>
+    <text x="912" y="172" font-size="13" font-weight="700">tools/*.py · run(**입력)</text>
+    <g font-size="12.5" font-family="Consolas, monospace">
+      <text x="914" y="198">lookup_alarm.run()</text>
+      <text x="914" y="222">extract_alarms.run()</text>
+      <text x="914" y="246">compare_master.run()</text>
+      <text x="914" y="276">read_code.run()</text>
+      <text x="914" y="306">splunk_search.run()</text>
+      <text x="914" y="336">query_db.run()</text>
+      <text x="914" y="360">search_cases.run()</text>
+      <text x="914" y="392">use_skill.run()</text>
+    </g>
+  </g>
+
+  <!-- ===== 열 5: 외부 · 데이터 ===== -->
+  <g style="color: var(--accent)">
+    <rect x="1160" y="40" width="150" height="52" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="1.5"/>
+    <text x="1172" y="62" font-size="13" font-weight="700">Claude API</text>
+  </g>
+  <text x="1172" y="80" font-size="11" font-family="Consolas, monospace" fill-opacity="0.75">beta.messages.create</text>
+  <g>
+    <rect x="1160" y="186" width="150" height="72" rx="8" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.45"/>
+    <text x="1172" y="206" font-size="13" font-weight="700">code_index.py</text>
+    <text x="1174" y="228" font-size="12" font-family="Consolas, monospace">sites() · master()</text>
+    <text x="1174" y="246" font-size="12" font-family="Consolas, monospace">constants()</text>
+  </g>
+  <g font-size="11.5">
+    <rect x="1160" y="264" width="150" height="26" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35"/>
+    <text x="1172" y="281">코드 · 설정 · 운영 문서</text>
+    <rect x="1160" y="294" width="150" height="24" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35"/>
+    <text x="1172" y="310">Splunk 로그 (JSONL)</text>
+    <rect x="1160" y="324" width="150" height="48" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35"/>
+    <text x="1172" y="343">운영 DB (SQLite)</text>
+    <text x="1172" y="361" font-size="10.5" fill-opacity="0.7">조치 이력 · 알람 이력</text>
+    <rect x="1160" y="380" width="150" height="24" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35"/>
+    <text x="1172" y="396">skills/*/SKILL.md</text>
+  </g>
+
+  <!-- ===== 아래: 기록 · 채점 ===== -->
+  <g>
+    <rect x="20" y="450" width="445" height="122" rx="8" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.45"/>
+    <text x="32" y="472" font-size="13" font-weight="700">bench/score.py</text>
+    <g font-size="12.5" font-family="Consolas, monospace">
+      <text x="34" y="498" font-weight="700">score_run()</text>
+      <text x="34" y="518">score_alarm() · score_consistency()</text>
+      <text x="34" y="538">summarize_alarm() · compare()</text>
+      <text x="34" y="558">evidence_coverage() · cost_usd()</text>
+    </g>
+  </g>
+  <g>
+    <rect x="595" y="450" width="505" height="72" rx="8" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.45"/>
+    <text x="607" y="472" font-size="13" font-weight="700" font-family="Consolas, monospace">bench/runs/&lt;run&gt;/cases/&lt;id&gt;/</text>
+    <text x="609" y="494" font-size="12">report.json · report.md · case_meta.json ← run_one()</text>
+    <text x="609" y="512" font-size="12">trace.jsonl ← Trace.event() — LLM 경계를 넘은 내용(마스킹됨)만</text>
+  </g>
+  <g>
+    <rect x="1160" y="450" width="150" height="72" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-dasharray="5 4"/>
+    <text x="1172" y="472" font-size="12.5" font-weight="700" font-family="Consolas, monospace">simulator/eval/</text>
+    <text x="1172" y="492" font-size="12">정답 · split</text>
+    <text x="1172" y="510" font-size="11" fill-opacity="0.7">Agent 접근 금지</text>
+  </g>
+
+  <!-- ===== 화살표 ===== -->
+  <g fill="none" stroke="currentColor" stroke-width="1.3" stroke-opacity="0.85" marker-end="url(#arw)">
+    <!-- cli.run → runner.run_case -->
+    <path d="M180,88 H273"/>
+    <!-- run_eval.run_one → runner.run_case / baseline.run_case -->
+    <path d="M180,238 H240 V98 H273"/>
+    <path d="M240,238 V271 H273"/>
+    <!-- runner.run_case → loop.run_loop -->
+    <path d="M465,88 H593"/>
+    <!-- run_case → masking / validate (버스) -->
+    <path d="M520,88 V218 H593"/>
+    <path d="M520,218 V348 H593"/>
+    <!-- loop → tools -->
+    <path d="M790,120 H870 V172 H898"/>
+    <!-- tools → 데이터 -->
+    <path d="M1100,198 H1130 V222" marker-end="none"/>
+    <path d="M1100,246 H1130 V222" marker-end="none"/>
+    <path d="M1100,222 H1158"/>
+    <path d="M1100,276 H1158"/>
+    <path d="M1100,306 H1158"/>
+    <path d="M1100,336 H1158"/>
+    <path d="M1100,360 H1158"/>
+    <path d="M1100,392 H1158"/>
+    <!-- run_eval.main → score.score_run -->
+    <path d="M100,270 V448"/>
+    <!-- 기록 → score -->
+    <path d="M595,486 H467"/>
+    <!-- 정답 → score -->
+    <path d="M1235,522 V594 H240 V574"/>
+  </g>
+  <!-- 재작성 (점선) -->
+  <path d="M595,388 H570 V110 H593" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="5 4" stroke-opacity="0.85" marker-end="url(#arw)"/>
+  <!-- LLM 경계 (강조색) -->
+  <g fill="none" stroke-width="1.6" style="color: var(--accent)" stroke="currentColor" marker-end="url(#arwA)">
+    <path d="M790,88 H898"/>
+    <path d="M1100,88 H1130 V66 H1158"/>
+    <path d="M690,140 V168"/>
+  </g>
+
+  <!-- ===== 화살표 라벨 ===== -->
+  <g font-size="11.5" text-anchor="middle" fill-opacity="0.85">
+    <text x="227" y="81">analyze</text>
+    <text x="234" y="162" text-anchor="end">케이스마다</text>
+    <text x="257" y="264">B0</text>
+    <text x="530" y="81">messages</text>
+    <text x="514" y="211" text-anchor="end">마스킹·복원</text>
+    <text x="514" y="341" text-anchor="end">최종 답 검사</text>
+    <text x="545" y="286">재작성</text>
+    <text x="545" y="300">1회</text>
+    <text x="830" y="113" font-family="Consolas, monospace">run(**입력)</text>
+    <text x="1130" y="186">정적 추출</text>
+    <text x="108" y="364" text-anchor="start">끝나면 채점</text>
+    <text x="530" y="479">읽기</text>
+    <text x="740" y="588">정답과 대조</text>
+  </g>
+  <g font-size="11.5" text-anchor="middle" style="color: var(--accent)" fill="currentColor">
+    <text x="845" y="81">매 단계 호출</text>
+    <text x="700" y="160" text-anchor="start">Tool 결과 마스킹</text>
+  </g>
+</svg>
+<figcaption>메서드 수준 구조. 실행은 <code>runner.run_case()</code> 에서 시작해 <code>loop.run_loop()</code> 가 <code>ClaudeProvider.chat()</code> 과 각 Tool 의 <code>run()</code> 을 번갈아 부르고,
+최종 답은 <code>validate.check_alarm()</code> 을 통과해야 저장된다 (실패하면 점선대로 1회 재작성). <span style="color: var(--accent)">강조색</span>은 LLM 경계 —
+Tool 결과와 입력은 <code>Masker.mask()</code> 를 거친 뒤에만 Claude API 로 가고, 그 내용만 <code>trace.jsonl</code> 에 남는다.
+B0(<code>baseline.run_case</code>)는 Tool 없이 같은 <code>chat()</code> 을 1~2회 부른다. <code>search_cases</code> 는 조치 이력(DB)과 운영 문서를 함께 색인한다.
+채점(<code>score.py</code>)만 정답 폴더를 읽는다.</figcaption>
+</figure>
 
 <div class="grid2">
   <div class="panel">

@@ -6,14 +6,16 @@ run_case(item, input_text, out_dir): 아이템 1(alarm) / 아이템 2(consistenc
 import csv
 import hashlib
 import json
+import time
 from functools import lru_cache
 
 import tools
 from tools.use_skill import catalog
 
 from .config import settings
+from .events import StepTracker
 from .llm import ClaudeProvider
-from .loop import Trace, run_loop
+from .loop import LIMIT_EXEMPT, Trace, run_loop
 from .masking import Masker
 from .paths import DOCS_DIR, PROMPTS_DIR
 from .validate import check_alarm, check_consistency
@@ -47,13 +49,15 @@ def config_hash() -> str:
             h.update(json.dumps(m.SPEC, ensure_ascii=False, sort_keys=True).encode())
     for f in sorted((PROMPTS_DIR.parent.parent / "skills").glob("*/SKILL.md")):
         h.update(f.read_bytes())
+    h.update(json.dumps({"max_tool_calls_exempt": sorted(LIMIT_EXEMPT)}).encode())
     return h.hexdigest()[:12]
 
 
 def META():
     s = settings()
     return {"name": "pht-agent-v0", "provider": s.provider, "model": s.model, "effort": s.effort,
-            "mask_recipe": s.mask_recipe, "max_tool_calls": s.max_tool_calls, "config_hash": config_hash()}
+            "mask_recipe": s.mask_recipe, "max_tool_calls": s.max_tool_calls,
+            "max_tool_calls_exempt": sorted(LIMIT_EXEMPT), "config_hash": config_hash()}
 
 
 def fallback_result(item: str, why: str) -> dict:
@@ -64,6 +68,8 @@ def fallback_result(item: str, why: str) -> dict:
 
 
 def run_case(item: str, input_text: str, out_dir, on_event=None) -> dict:
+    """on_event(type, data): 화면 진행 표시용 이벤트 (Agent 서비스가 SSE 로 보냄). 없으면 이벤트를 만들지 않는다."""
+    t0 = time.time()
     s = settings()
     provider = ClaudeProvider(s.model, s.effort)
     masker = Masker(s.mask_recipe)
@@ -71,13 +77,14 @@ def run_case(item: str, input_text: str, out_dir, on_event=None) -> dict:
     system = system_prompt(item)
     mod_list = tools.load(TOOLSET[item])
     state = {"llm_calls": 0, "tool_calls": 0, "usage": {}}
+    tracker = StepTracker(item, on_event) if on_event else None
     try:
         trace.event(type="system", text=system)
         user = masker.mask(USER_TEMPLATE[item].format(input=input_text))
         trace.event(type="message", role="user", text=user)
         messages = [{"role": "user", "content": user}]
 
-        final, stop = run_loop(provider, system, mod_list, messages, masker, trace, s, state)
+        final, stop = run_loop(provider, system, mod_list, messages, masker, trace, s, state, tracker)
         result, errs = CHECK[item](final)
         retried = False
         if errs and stop in ("end_turn", "max_tokens"):
@@ -86,7 +93,7 @@ def run_case(item: str, input_text: str, out_dir, on_event=None) -> dict:
                    "Tool 은 꼭 필요할 때만 쓴다.\n" + "\n".join(f"- {e}" for e in errs))
             trace.event(type="message", role="user", text=fix)
             messages.append({"role": "user", "content": fix})
-            final, stop = run_loop(provider, system, mod_list, messages, masker, trace, s, state)
+            final, stop = run_loop(provider, system, mod_list, messages, masker, trace, s, state, tracker)
             result, errs = CHECK[item](final)
             retried = True
         if result is None:
@@ -96,10 +103,13 @@ def run_case(item: str, input_text: str, out_dir, on_event=None) -> dict:
         trace.close()
 
     # 화면·파일용으로만 원래 Recipe ID 로 되돌린다 (LLM 으로 가지 않는 경로)
-    return {
+    out = {
         "result": masker.unmask_obj(result),
         "report_md": masker.unmask(final),
         "usage": {**state["usage"], "llm_calls": state["llm_calls"], "tool_calls": state["tool_calls"]},
         "stop": stop,
         "validation_errors": errs,
     }
+    if tracker:
+        tracker.finish(out["result"], out["report_md"], masker, out["usage"], time.time() - t0, s.model, errs)
+    return out

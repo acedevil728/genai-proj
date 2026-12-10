@@ -26,11 +26,18 @@
 | `GET /v1/history` | — | `200 HistoryItem[]` |
 | `GET /v1/thread/{thread_id}` | — | `200 AnalysisRecord[]` (저장된 이벤트 포함 — 화면이 재생해서 복원) |
 | `GET /v1/report/{analysis_id}` | — | `200 AnalysisRecord` |
+| `DELETE /v1/thread/{thread_id}` | — | `200 { "deleted": n }` · 진행 중이면 `409` · 없으면 `404`. 기록·실행 기록·피드백을 지움 |
+| `DELETE /v1/history` | — | `200 { "deleted_threads", "skipped_running" }` (진행 중인 대화는 남김) |
 | `POST /v1/feedback` | `{ "analysis_id", "rating": "correct\|partial\|incorrect", "correction"?, "comment"? }` | `200 {}` |
 | `GET /v1/examples` | — | `200 ExampleInput[]` (데모용, 없으면 `[]`) |
 | `GET /v1/health` | — | `200 { "status": "UP" }` |
 
 ID(`analysis_id`, `thread_id`)는 `[A-Za-z0-9_-]{1,64}`.
+
+**구현**: [`service.py`](service.py) (표준 라이브러리 HTTP 서버, `--item alarm|consistency --port`). 분석은 백그라운드 스레드에서
+`runner.run_case(..., on_event=...)` 로 돌고, 진행 이벤트는 [`pht_agent/events.py`](pht_agent/events.py) 가 만든다
+(Tool → 단계 매핑, 근거 카드는 모델이 쓴 근거 + 실제 Tool 결과로 로컬에서 구성). 스트림은 쌓인 이벤트를 처음부터 재생한 뒤 이어서 보낸다.
+`/v1/examples` 는 데모 알람 + 평가셋 질문(입력만, `examples/eval_questions.jsonl`)을 준다.
 
 ## 2. manifest — Agent 소개 (A2A 의 Agent Card 에 대응)
 

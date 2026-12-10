@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개선 1 — 양식 Skill 을 Tool 호출 상한에서 제외 (result_v1 rev01)</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d2024; --muted: #5d636b; --line: #e2e2de;
+    --accent: #1f5fbf; --ok: #2f7d4f; --warn: #a8641a; --bad: #b23a3a; --chip: #eef2f8; --code: #f1f1ee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16181b; --panel: #1e2124; --ink: #e6e7e8; --muted: #9aa0a6; --line: #33373c;
+      --accent: #7aa7f0; --ok: #6cc08e; --warn: #e3a35a; --bad: #ee8080; --chip: #25303f; --code: #262a2e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.65 "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 40px 24px 80px; }
+  header { margin-bottom: 28px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0; }
+  h2 { font-size: 19px; margin: 40px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 16px; margin: 24px 0 8px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .lead { font-size: 16px; }
+  .tw { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 14px; background: var(--panel); }
+  th, td { border-bottom: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  code, .mono { font-family: "JetBrains Mono", Consolas, monospace; font-size: 13px; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code); border-radius: 8px; padding: 12px 14px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+  .ok { color: var(--ok); font-weight: 600; } .warn { color: var(--warn); font-weight: 600; } .bad { color: var(--bad); font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; }
+  .flow span.box { border: 1px solid var(--line); background: var(--panel); border-radius: 7px; padding: 5px 10px; font-size: 13.5px; }
+  .flow span.arrow { color: var(--muted); }
+  ol li, ul li { margin: 3px 0; }
+  .pt { border-left: 3px solid var(--accent); padding: 10px 14px; margin: 12px 0; background: var(--panel); border-radius: 0 8px 8px 0; }
+  .pt.high { border-left-color: var(--bad); } .pt.mid { border-left-color: var(--warn); } .pt.low { border-left-color: var(--muted); }
+  .pt h4 { margin: 0 0 4px; font-size: 15px; }
+  .pt p { margin: 4px 0; }
+  .note { color: var(--muted); font-size: 13.5px; }
+  figure.diagram { margin: 14px 0 22px; }
+  figure.diagram svg { display: block; width: 100%; height: auto; }
+  figure.wide { position: relative; left: 50%; transform: translateX(-50%); width: min(1340px, calc(100vw - 32px)); }
+  figcaption { color: var(--muted); font-size: 13.5px; margin-top: 8px; max-width: 1040px; margin-left: auto; margin-right: auto; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>개선 1 — 양식 Skill 을 Tool 호출 상한에서 제외 (result_v1 rev01)</h1>
+  <p class="sub">2026-12-10 · 아이템 1 (알람 원인 분석) · 모델 <code>claude-sonnet-5-5</code> (effort high) ·
+  설정 지문 <code>d95f3fe27b44</code> → <code>ee0f8d645c5c</code> · 평가셋 61건 · 기준: <a href="result_v1.html">result_v1.html</a></p>
+</header>
+
+<div class="panel lead">
+  <p style="margin-top:0"><b>바꾼 것 하나</b>: 리포트 양식을 읽는 <code>use_skill</code> 을 Tool 호출 상한(20회)에서 뺐다.
+  조회 Tool 이 20회를 넘어도 양식은 읽을 수 있게 되어, "근거는 찾았는데 양식을 못 읽어 판단 보류로 저장"되던 형식 실패가 없어졌다.</p>
+  <p>결과: <b>49/61 (80.3%) → 54/61 (88.5%)</b>, 형식 실패 <b>8건 → 0건</b>, Recipe 누출 <span class="ok">0건</span>.
+  아이템 2 는 그대로 재현율 11/12 · 오탐 0.</p>
+  <p style="margin-bottom:0">예측한 7건 중 <b>5건 풀림</b>(C010·C014·C015·C027·C031). C001·C003 은 이제 양식은 통과하지만
+  <b>오도하는 과거 사례</b>에 넘어가 틀린다 — 개선 2(과거 사례 검증)의 대상. 판단: <b class="ok">유지</b>.</p>
+</div>
+
+<h2>1. 문제와 예측 (바꾸기 전에 기록)</h2>
+<div class="grid2">
+  <div class="panel">
+    <h3 style="margin-top:0">문제</h3>
+    <ul>
+      <li>v0 1회차 틀린 12건 중 <b>8건이 형식 실패</b>: C001·C003·C010·C014·C015·C027·C031·C043</li>
+      <li>Tool 호출이 상한 20회를 넘으면 <code>use_skill</code>(양식)까지 막힘 → confidence 없는 리포트 → 저장 전 검증 실패 → 재작성도 같은 이유로 실패 → 판단 보류로 저장</li>
+      <li>근거: 8건 모두 1회차 Tool 호출 22~25회. 2회차에서 C001·C010·C031 은 20회 안(20·19·15회)에 끝나 정답</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">예측</h3>
+    <ul>
+      <li>C001·C003·C010·C014·C015·C027·C031 풀림 → <b>+6~7건, 49/61 → 55~56/61 (90~92%)</b></li>
+      <li>C043 은 2회차에 상한 안에서도 OTHER 로 틀려 안 풀릴 수 있음</li>
+      <li>나머지는 그대로 (조회 Tool 상한은 같음), Recipe 누출 0 유지</li>
+    </ul>
+  </div>
+</div>
+
+<h2>2. 수정 과정 — 바꾼 곳</h2>
+<p>개선은 "양식 Skill 은 상한에서 제외" 한 가지다. 같은 뜻을 지키기 위해 아래 4곳을 함께 맞췄다 (조회 Tool 의 상한 20회는 그대로).</p>
+<div class="tw"><table>
+  <tr><th>파일</th><th>바꾼 내용</th><th>이유</th></tr>
+  <tr><td><code>pht_agent/loop.py</code></td><td><code>LIMIT_EXEMPT = {"use_skill"}</code>. 상한은 제외 목록 밖 Tool 만 세는 <code>limited_calls</code> 로 검사 (전체 호출 수 <code>tool_calls</code> 는 그대로 기록)</td><td>핵심 변경</td></tr>
+  <tr><td><code>pht_agent/loop.py</code></td><td>한도 오류 문구: "더 조회하지 말고 <b>use_skill 로 양식을 읽은 뒤</b> 최종 리포트를 작성하라 (use_skill 은 한도와 무관)"</td><td>한도에 걸린 뒤에도 모델이 양식을 읽게 안내</td></tr>
+  <tr><td><code>prompts/system_alarm.md</code>, <code>system_consistency.md</code></td><td>"Tool 호출은 20회 안에서" → "<b>조회</b> Tool 호출은 20회 안에서 (use_skill 은 세지 않는다)"</td><td>프롬프트와 코드 규칙을 일치</td></tr>
+  <tr><td><code>pht_agent/runner.py</code></td><td>설정 지문에 상한 제외 목록 포함, <code>run_meta</code> 에 <code>max_tool_calls_exempt</code> 기록</td><td>루프 코드는 지문에 안 들어가므로, 이 변경이 run 기록에 남게</td></tr>
+</table></div>
+<pre>
+# pht_agent/loop.py (핵심 부분)
+LIMIT_EXEMPT = frozenset({"use_skill"})          # Tool 호출 상한에서 빼는 Tool
+...
+state["tool_calls"] += 1
+limited = b.name not in LIMIT_EXEMPT
+if limited:
+    state["limited_calls"] = state.get("limited_calls", 0) + 1
+...
+if limited and state["limited_calls"] &gt; settings.max_tool_calls:
+    out = {"error": "조회 Tool 호출 한도(20회)에 도달했다. 더 조회하지 말고 use_skill 로 리포트 양식을 읽은 뒤 ..."}
+</pre>
+<p class="note">아이템 2(불일치 점검)도 같은 루프를 쓰므로 같은 규칙이 적용된다. 채점(<code>bench/score.py</code>)과 평가셋 분할은 바꾸지 않았다.</p>
+
+<h2>3. 진행 과정</h2>
+<ol>
+  <li><b>구현</b> — 위 4곳 수정. 설정 지문 <code>d95f3fe27b44 → ee0f8d645c5c</code>.</li>
+  <li><b>API 없이 동작 확인</b> (<code>bench/check_limit.py</code>) — 가짜 LLM 이 <code>query_db</code> 를 22번 부른 뒤 <code>use_skill</code> 을 부르게 해서 확인. <b>7/7 통과</b>:
+    1~20번째 조회 실행, 21번째부터 한도 오류, 한도 오류가 use_skill 을 안내, 한도 뒤 use_skill 정상, 최종 답 도달, 전체 23회 중 상한에 세는 것 22회.
+    같은 검사를 <b>v0 동작(제외 목록 비움)으로 돌리면 3개 실패</b> — use_skill 이 한도 오류로 막힘 → 검사가 문제를 실제로 잡는다.</li>
+  <li><b>평가셋 61건 재측정</b> — run <code>20261210-133308_alarm_eval_imp1</code> (동시 6, 약 8분, $8.13).</li>
+  <li><b>반영 확인</b> (<code>bench/check_imp1.py</code>, 호출 기록 기준) — 아래 4장.</li>
+  <li><b>아이템 2 회귀 확인</b> — run <code>20261210-134132_consistency_eval_imp1</code>: 재현율 11/12, 오탐 0 (v0 와 같음).</li>
+  <li><b>판단</b> — 문제 없음 → 재수정 없이 유지. 기록지 3-1 작성.</li>
+</ol>
+
+<h2>4. 개선 1 이 실제로 반영됐는지 (검증)</h2>
+<div class="tw"><table>
+  <tr><th>확인</th><th>결과</th></tr>
+  <tr><td>run 기록의 설정</td><td>설정 지문 <code>ee0f8d645c5c</code>, <code>max_tool_calls_exempt = ["use_skill"]</code> <span class="ok">✓</span></td></tr>
+  <tr><td>use_skill 이 한도 오류를 받은 문항</td><td><b>0건</b> <span class="ok">✓</span> (v0 에서는 8건)</td></tr>
+  <tr><td>use_skill 을 정상으로 읽지 못한 문항</td><td><b>0건</b> <span class="ok">✓</span></td></tr>
+  <tr><td>조회 Tool 이 20회를 넘어 한도 오류를 받은 문항</td><td>9건 (C004·C005·C012·C014·C028·C029·C043·X01·Y01) — <b>모두 양식을 읽고 검증을 통과</b> <span class="ok">✓</span> (조회 상한 자체는 그대로 동작)</td></tr>
+  <tr><td>저장 전 검증을 끝내 통과 못 한 문항(형식 실패)</td><td><b>8 → 0건</b> <span class="ok">✓</span></td></tr>
+  <tr><td>Recipe 원본 누출</td><td>0건 <span class="ok">✓</span></td></tr>
+</table></div>
+
+<h2>5. 결과 (전 → 후)</h2>
+<div class="tw"><table>
+  <tr><th>구성</th><th class="num">맞음</th><th class="num">판정</th><th class="num">카테고리</th><th class="num">Top-3</th><th class="num">코드 위치</th><th class="num">필수 근거</th><th class="num">Tool 호출</th><th class="num">Tool 오류</th><th class="num">형식 실패</th><th class="num">누출</th><th class="num">건당 시간 · 비용</th></tr>
+  <tr><td>v0 1회차 (기준)</td><td class="num">49/61 · 80.3%</td><td class="num">86.9%</td><td class="num">80.3%</td><td class="num">86.9%</td><td class="num">75.9%</td><td class="num">85.6%</td><td class="num">15.6</td><td class="num">18.3%</td><td class="num warn">8</td><td class="num ok">0</td><td class="num">48.3초 · $0.142</td></tr>
+  <tr><td>v0 2회차</td><td class="num">50/61 · 82.0%</td><td class="num">85.2%</td><td class="num">82.0%</td><td class="num">83.6%</td><td class="num">75.9%</td><td class="num">86.1%</td><td class="num">15.5</td><td class="num">18.5%</td><td class="num warn">9</td><td class="num ok">0</td><td class="num">49.7초 · $0.146</td></tr>
+  <tr><td><b>개선 1</b></td><td class="num"><b>54/61 · 88.5%</b></td><td class="num">98.4%</td><td class="num">88.5%</td><td class="num">98.4%</td><td class="num">87.9%</td><td class="num">84.7%</td><td class="num">15.3</td><td class="num">15.6%</td><td class="num ok">0</td><td class="num ok">0</td><td class="num">45.0초 · $0.133</td></tr>
+</table></div>
+<p class="note">판정 정확도가 86.9% → 98.4% 로 크게 오른 것은 형식 실패로 "판단 보류"가 되던 문항이 제 판정을 내게 됐기 때문이다. 코드 위치도 같은 이유(형식 실패 리포트는 코드 위치가 비어 있었음)로 올랐다.</p>
+
+<h3>달라진 문항 (<code>score.py --compare</code>, 기준 = v0 1회차)</h3>
+<div class="tw"><table>
+  <tr><th>구분</th><th>문항</th><th>설명</th></tr>
+  <tr><td class="ok">풀림 6</td><td>C010 · C014 · C015 · C027 · C031</td><td>예측대로 — 형식 실패가 없어져 정답</td></tr>
+  <tr><td class="ok"></td><td>C004</td><td>예측 밖. 오도하는 과거 사례 문항인데 이번 실행에서는 넘어가지 않음 (흔들림 — v0 2회차에서는 양식 실패로 틀림)</td></tr>
+  <tr><td class="bad">나빠짐 1</td><td>C042</td><td>RES_OOM 을 RES_MEMORY_LARGE_FILE 로 — <b>v0 2회차에서도 똑같이 틀림</b> (리소스 판단 흔들림, 이 변경과 무관. Tool 14회로 상한에 닿지 않음)</td></tr>
+</table></div>
+
+<h3>예측 대비</h3>
+<div class="tw"><table>
+  <tr><th>예측 문항</th><th>결과</th><th>설명</th></tr>
+  <tr><td>C010 · C014 · C015 · C027 · C031</td><td class="ok">풀림</td><td>예측대로</td></tr>
+  <tr><td>C001 · C003</td><td class="warn">안 풀림</td><td>형식 실패는 없어졌지만(검증 통과, Tool 20회) <b>과거 사례(ACT-2026-0903-91·1015-91 "원천 서버 점검 중 거부")를 근거로 OTHER</b> 로 판정 (정답 FTP_ACCOUNT).
+    v0 에서 형식 실패에 가려져 있던 판단 문제가 드러남 — C004·C005·X01·Y01 과 같은 함정(T15)</td></tr>
+  <tr><td>C043 (안 풀릴 수 있다고 함)</td><td class="warn">안 풀림</td><td>이번엔 형식은 통과했으나 "공백 원인 근거 없음"으로 스스로 판단 보류 (정답 RES_OOM). 리소스 원인 판단 문제</td></tr>
+</table></div>
+
+<h3>갈래별 맞음</h3>
+<div class="tw"><table>
+  <tr><th>유형</th><th class="num">v0 1회차</th><th class="num">개선 1</th></tr>
+  <tr><td>연쇄 (20)</td><td class="num">12</td><td class="num">15</td></tr>
+  <tr><td>단일 (14)</td><td class="num">11</td><td class="num">14</td></tr>
+  <tr><td>DB (10)</td><td class="num">10</td><td class="num">10</td></tr>
+  <tr><td>리소스 (4)</td><td class="num">3</td><td class="num">2</td></tr>
+  <tr><td>정상 사유 · 정상 범위 · 미등록 · 답 없음 (13)</td><td class="num">13</td><td class="num">13</td></tr>
+  <tr><td>RAG 대상 = 과거 이력 있음 (38)</td><td class="num">30 (78.9%)</td><td class="num">33 (86.8%)</td></tr>
+  <tr><td>과거 이력 없음 (23)</td><td class="num">19 (82.6%)</td><td class="num">21 (91.3%)</td></tr>
+</table></div>
+<p class="note">4칸 진단(근거 찾음 × 맞음): v0 1회차 47 / 12 / 2 / 0 → 개선 1 <b>52 / 7 / 2 / 0</b>. 남은 7건도 모두 "근거는 찾았는데 틀림"(판단 문제).</p>
+
+<h2>6. 판단 — 유지</h2>
+<div class="pt">
+  <p>예측한 7건 중 5건이 풀렸고 점수가 49 → 54 로 올랐다. 새로 틀린 C042 는 v0 2회차에서도 같은 답으로 틀린 흔들림 문항이고, 안 풀린 C001·C003 은 형식 실패 뒤에 있던 과거 사례 오판(T15)이 드러난 것이라 문항 번호로 설명된다.
+  구현 검증(가짜 LLM 7/7, 호출 기록상 use_skill 차단 0건, 형식 실패 0건)에서도 문제가 없어 재수정 없이 유지한다.</p>
+</div>
+
+<h2>7. 남은 문제 → 다음 개선</h2>
+<div class="pt high"><h4>② 과거 사례를 그대로 믿지 않게 — 6건</h4>
+  <p>C001 · C003 · C005 · X01 · Y01 (+ 이번에 맞은 C004) — FTP 530 을 "원천 서버 점검 중 거부" 과거 사례대로 OTHER 로. 형식 실패가 사라져 이제 가장 큰 갈래다.
+  후보: 과거 사례의 원인을 쓰기 전에 시각대·영향 범위·지속 시간을 비교하라는 판정 규칙, 또는 <code>search_cases</code> 결과에 발생 시각·영향 설비 수를 같이 보여 주기.</p></div>
+<div class="pt mid"><h4>④ 리소스 판단 — C042 · C043</h4>
+  <p>OOM 종료를 대용량 파일 메모리 부족으로, 또는 근거 없음으로 판단 보류. 프로세스 상태 이력을 한 번에 보여 주는 정형 Tool 후보.</p></div>
+<div class="pt low"><h4>③ 효율 — Tool 오류 15.6%, 조회 상한 도달 9건</h4>
+  <p><code>query_db</code> 설명에 주요 테이블의 시각·키 컬럼을 넣어 SQL 컬럼 추측을 줄이는 후보.</p></div>
+
+<h2>8. 직접 확인</h2>
+<pre>
+cd C:\Users\User\Documents\genai_miniproj\agent
+python bench\check_limit.py                       # API 없이: 상한을 넘어도 use_skill 이 되는가 (7개 통과)
+python bench\check_imp1.py bench\runs\20261210-133308_alarm_eval_imp1 bench\runs\20261210-095812_alarm_eval_v0-traps bench\runs\20261210-100644_alarm_eval_v0-traps-2nd
+python bench\score.py bench\runs\20261210-133308_alarm_eval_imp1 --compare bench\runs\20261210-095812_alarm_eval_v0-traps
+python bench\show_case.py bench\runs\20261210-133308_alarm_eval_imp1 C001   # 형식은 통과, 과거 사례로 OTHER
+</pre>
+
+<footer>run: 개선 1 <code>20261210-133308_alarm_eval_imp1</code> · 아이템 2 <code>20261210-134132_consistency_eval_imp1</code> ·
+기준 <code>20261210-095812_alarm_eval_v0-traps</code>, <code>20261210-100644_alarm_eval_v0-traps-2nd</code>.
+평가셋 1회 비용 약 $8 (아이템 2 포함 이번 개선 측정 약 $9).</footer>
+
+</main>
+</body>
+</html>
