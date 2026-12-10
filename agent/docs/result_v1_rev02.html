@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개선 2 — 과거 사례 검증 규칙 (result_v1 rev02)</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d2024; --muted: #5d636b; --line: #e2e2de;
+    --accent: #1f5fbf; --ok: #2f7d4f; --warn: #a8641a; --bad: #b23a3a; --chip: #eef2f8; --code: #f1f1ee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16181b; --panel: #1e2124; --ink: #e6e7e8; --muted: #9aa0a6; --line: #33373c;
+      --accent: #7aa7f0; --ok: #6cc08e; --warn: #e3a35a; --bad: #ee8080; --chip: #25303f; --code: #262a2e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.65 "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 40px 24px 80px; }
+  header { margin-bottom: 28px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0; }
+  h2 { font-size: 19px; margin: 40px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 16px; margin: 24px 0 8px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .lead { font-size: 16px; }
+  .tw { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 14px; background: var(--panel); }
+  th, td { border-bottom: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  code, .mono { font-family: "JetBrains Mono", Consolas, monospace; font-size: 13px; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code); border-radius: 8px; padding: 12px 14px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+  .ok { color: var(--ok); font-weight: 600; } .warn { color: var(--warn); font-weight: 600; } .bad { color: var(--bad); font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; }
+  .flow span.box { border: 1px solid var(--line); background: var(--panel); border-radius: 7px; padding: 5px 10px; font-size: 13.5px; }
+  .flow span.arrow { color: var(--muted); }
+  ol li, ul li { margin: 3px 0; }
+  .pt { border-left: 3px solid var(--accent); padding: 10px 14px; margin: 12px 0; background: var(--panel); border-radius: 0 8px 8px 0; }
+  .pt.high { border-left-color: var(--bad); } .pt.mid { border-left-color: var(--warn); } .pt.low { border-left-color: var(--muted); }
+  .pt h4 { margin: 0 0 4px; font-size: 15px; }
+  .pt p { margin: 4px 0; }
+  .note { color: var(--muted); font-size: 13.5px; }
+  figure.diagram { margin: 14px 0 22px; }
+  figure.diagram svg { display: block; width: 100%; height: auto; }
+  figure.wide { position: relative; left: 50%; transform: translateX(-50%); width: min(1340px, calc(100vw - 32px)); }
+  figcaption { color: var(--muted); font-size: 13.5px; margin-top: 8px; max-width: 1040px; margin-left: auto; margin-right: auto; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>개선 2 — 과거 사례 검증 규칙 (result_v1 rev02)</h1>
+  <p class="sub">2026-12-10 · 아이템 1 (알람 원인 분석) · 모델 <code>claude-sonnet-5-5</code> (effort high) ·
+  설정 지문 <code>ee0f8d645c5c</code> → <code>ec4687f2462e</code> · 평가셋 61건 · 기준: <a href="result_v1_rev01.html">개선 1 (rev01)</a></p>
+</header>
+
+<div class="panel lead">
+  <p style="margin-top:0"><b>바꾼 것 하나</b>: 시스템 프롬프트에 규칙 한 줄 — 과거 조치 사례의 원인을 쓰려면 먼저 이번 알람과
+  <b>발생 시각대·영향 범위·지속 시간·회복 방식</b>이 같은지 확인하고, 다르면 원인 근거로 쓰지 않는다.</p>
+  <p>결과: <b>54/61 (88.5%) → 56/61 (91.8%)</b>. 오도하는 과거 사례(ACT-*-91)를 원인 근거로 그대로 쓴 리포트 <b>12건 → 1건</b>, Recipe 누출 <span class="ok">0건</span>, 형식 실패 0건 유지.</p>
+  <p style="margin-bottom:0">예측한 5건 중 <b>3건 풀림</b>(C001·X01·Y01). C003·C005 는 사례를 그대로 쓰지는 않았지만 스스로 OTHER 로 판단,
+  C013 은 설정 변경 조회가 잘려 새로 틀림(이 규칙과 무관, 조회 문제). 판단: <b class="ok">유지</b>.</p>
+</div>
+
+<h2>1. 문제와 예측 (바꾸기 전에 기록)</h2>
+<div class="grid2">
+  <div class="panel">
+    <h3 style="margin-top:0">문제</h3>
+    <ul>
+      <li>개선 1 뒤 틀린 7건 중 <b>5건이 과거 사례 오판</b>: C001·C003·C005·X01·Y01 (모두 FTP 530)</li>
+      <li>search_cases 가 찾은 오도 사례 ACT-2026-0903-91·1015-91("원천 서버 점검 중 거부, 조치 불필요")를 이번 알람과 비교하지 않고 원인으로 써서 OTHER (정답 FTP_ACCOUNT)</li>
+      <li>같은 사례를 본 C004 는 계정 사례(ACT-2026-0512-01)와 비교해 맞힘 → 비교했는지가 갈림</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">예측</h3>
+    <ul>
+      <li>5건 풀림 → <b>+최대 5건, 57~59/61 (93~97%)</b></li>
+      <li>C005·X01·Y01 은 조회 상한에 걸린 문항이라 안 풀릴 수 있음</li>
+      <li>지켜볼 문항: 같은 함정(T15)의 다른 문항 14건, 과거 이력이 맞는 정상 사유·정상 범위 8건 — 그대로여야 함</li>
+    </ul>
+  </div>
+</div>
+
+<h2>2. 수정 과정 — 바꾼 곳</h2>
+<div class="tw"><table>
+  <tr><th>파일</th><th>바꾼 내용</th></tr>
+  <tr><td><code>pht_agent/prompts/system_alarm.md</code> ('지킬 것')</td><td>규칙 한 줄 추가 (아래). 분석 순서·Tool·채점은 그대로, 아이템 2 프롬프트도 그대로</td></tr>
+</table></div>
+<pre>
+- 과거 조치 사례의 원인을 이번 알람의 원인으로 쓰려면, 먼저 이번 알람과 발생 시각대·영향 범위(서버·설비 수)·
+  지속 시간·회복 방식(조치 후 회복인지, 저절로 회복인지) 이 같은지 확인한다. 다르면 그 사례를 원인 근거로 쓰지 않고,
+  이번 알람에서 직접 확인한 로그·DB·설정 근거로 판정한다. 비교한 결과는 근거에 적는다.
+</pre>
+<p class="note">규칙(판정 방법)은 프롬프트에 두었다 — 무엇이 "같은 사례"인지는 문맥 판단이라 코드로 정하기 어렵다. 숫자·형식처럼 정확해야 하는 것만 코드로 둔다는 원칙(CLAUDE.md)과 맞다.</p>
+
+<h2>3. 진행 과정</h2>
+<ol>
+  <li><b>구현</b> — 규칙 한 줄 추가. 설정 지문 <code>ee0f8d645c5c → ec4687f2462e</code>. 아이템 1 프롬프트에 규칙이 들어갔고 아이템 2 프롬프트는 그대로인 것을 확인.</li>
+  <li><b>평가셋 61건 재측정</b> — run <code>20261210-161115_alarm_eval_imp2</code> (동시 6, 약 8분, $8.56).</li>
+  <li><b>반영 확인</b> (<code>bench/check_imp2.py</code>, 리포트 근거 기준) — 아래 4장.</li>
+  <li><b>새로 틀린 C013 원인 추적</b> — 호출 기록에서 SQL 과 결과를 확인 (5장).</li>
+  <li><b>판단</b> — 재수정 없이 유지. 기록지 3-2 작성.</li>
+</ol>
+
+<h2>4. 규칙이 실제로 작동했는지 (검증)</h2>
+<div class="tw"><table>
+  <tr><th>확인</th><th class="num">개선 1</th><th class="num">개선 2</th></tr>
+  <tr><td>오도 사례(ACT-*-91)를 원인 근거로 그대로 쓴 리포트</td><td class="num warn">12</td><td class="num ok">1 (C013)</td></tr>
+  <tr><td>사례 근거에 비교(시각·범위·지속·회복)를 적은 리포트</td><td class="num">—</td><td class="num">27/61</td></tr>
+  <tr><td>지켜볼 문항 14건 중 나빠진 것</td><td class="num">—</td><td class="num">1 (C013, 5장)</td></tr>
+  <tr><td>과거 이력이 맞는 정상 사유·정상 범위 8건</td><td class="num">8/8</td><td class="num ok">8/8 (과하게 의심하지 않음)</td></tr>
+  <tr><td>형식 실패 · Recipe 누출</td><td class="num">0 · 0</td><td class="num ok">0 · 0</td></tr>
+</table></div>
+<p class="note">예측 문항의 리포트 근거 (그대로 옮김):</p>
+<ul>
+  <li><b>C001</b> (풀림, FTP_ACCOUNT): "FTP_ACCOUNT 사례는 지속·전체 파일 실패 양상이 일치. 점검 사례는 짧은 지속 후 자동 회복으로 달라 근거로 쓰지 않음"</li>
+  <li><b>X01</b> (풀림): "0903·1015(원천 점검)는 단발 1건·02시대로 규모가 달라 근거로 쓰지 않음"</li>
+  <li><b>Y01</b> (풀림): "원천 점검 사례는 02시대 발생·03:00 종료로 이번 건(03:00~07:40, 4대 동시)과 시각·지속 시간이 달라 근거로 쓰지 않음"</li>
+  <li><b>C003</b> (안 풀림, OTHER): 사례를 "확정 근거로는 쓰지 않음"이라 했지만, "자동 회복·설정 변경 없음"을 근거로 스스로 원천 서버 문제로 판단</li>
+  <li><b>C005</b> (안 풀림, OTHER): 사례를 "그대로 적용하지 않음"이라 했지만, 같은 이유로 원천 쪽 문제로 판단</li>
+</ul>
+<p class="note">→ 규칙은 5건 모두에서 작동했다(사례를 비교하고 원인 근거에서 뺌). 남은 2건은 사례가 아니라 "자동 회복이면 원천 문제"라는 모델 자신의 추론 때문 — 다른 문제다.</p>
+
+<h2>5. 새로 틀린 C013 — 규칙이 아니라 조회 잘림</h2>
+<div class="pt mid">
+  <p>C013(RV 설정 오변경, 정답 RV_CONFIG_ERROR)은 v0 2회·개선 1 에서 모두 맞았다. 이번 호출 기록:</p>
+  <ol>
+    <li><code>SELECT * FROM TB_MASTER_CHANGE_HIST WHERE CHANGE_DT …</code> → <b>없는 컬럼</b>(<code>CHANGE_DT</code>, 실제는 <code>CHG_DT</code>) 오류</li>
+    <li><code>… WHERE CHG_DT &gt;= '2026-11-10' ORDER BY CHG_DT DESC LIMIT 15</code> → 35행 중 <b>최근 15행만</b> 받아 11-15 13:40 의 rv.network 변경이 잘림</li>
+    <li>잘린 결과로 "이번 시각대 설정 변경 없음"이라 판단 → 같은 시각 패킷 손실 경고 로그(함정 T17)로 NETWORK_OUTAGE</li>
+  </ol>
+  <p>과거 사례는 "회복 방식은 확인 못 해 참고만 함"으로 규칙대로 다뤘다. 틀린 원인은 SQL 컬럼 짐작과 조회 범위 — <b>개선 ③(query_db 설명에 키 컬럼)</b>의 대상이다.</p>
+</div>
+
+<h2>6. 결과 (전 → 후)</h2>
+<div class="tw"><table>
+  <tr><th>구성</th><th class="num">맞음</th><th class="num">판정</th><th class="num">카테고리</th><th class="num">Top-3</th><th class="num">코드 위치</th><th class="num">필수 근거</th><th class="num">Tool 호출</th><th class="num">Tool 오류</th><th class="num">형식 실패</th><th class="num">누출</th><th class="num">건당 시간 · 비용</th></tr>
+  <tr><td>v0 1회차 (처음)</td><td class="num">49/61 · 80.3%</td><td class="num">86.9%</td><td class="num">80.3%</td><td class="num">86.9%</td><td class="num">75.9%</td><td class="num">85.6%</td><td class="num">15.6</td><td class="num">18.3%</td><td class="num">8</td><td class="num ok">0</td><td class="num">48.3초 · $0.142</td></tr>
+  <tr><td>개선 1 (기준)</td><td class="num">54/61 · 88.5%</td><td class="num">98.4%</td><td class="num">88.5%</td><td class="num">98.4%</td><td class="num">87.9%</td><td class="num">84.7%</td><td class="num">15.3</td><td class="num">15.6%</td><td class="num">0</td><td class="num ok">0</td><td class="num">45.0초 · $0.133</td></tr>
+  <tr><td><b>개선 2</b></td><td class="num"><b>56/61 · 91.8%</b></td><td class="num">98.4%</td><td class="num">91.8%</td><td class="num">96.7%</td><td class="num">87.9%</td><td class="num">84.2%</td><td class="num">15.4</td><td class="num">15.4%</td><td class="num">0</td><td class="num ok">0</td><td class="num">46.9초 · $0.140</td></tr>
+</table></div>
+
+<h3>달라진 문항 (<code>score.py --compare</code>, 기준 = 개선 1)</h3>
+<div class="tw"><table>
+  <tr><th>구분</th><th>문항</th><th>설명</th></tr>
+  <tr><td class="ok">풀림 3</td><td>C001 · X01 · Y01</td><td>예측대로 — 점검 사례와 시각·지속이 달라 근거에서 빼고 FTP_ACCOUNT</td></tr>
+  <tr><td class="bad">나빠짐 1</td><td>C013</td><td>설정 변경 조회가 LIMIT 15 로 잘림 → NETWORK_OUTAGE (5장)</td></tr>
+</table></div>
+
+<h3>갈래별 맞음</h3>
+<div class="tw"><table>
+  <tr><th>유형</th><th class="num">개선 1</th><th class="num">개선 2</th></tr>
+  <tr><td>연쇄 (20)</td><td class="num">15</td><td class="num">18</td></tr>
+  <tr><td>단일 (14)</td><td class="num">14</td><td class="num">13</td></tr>
+  <tr><td>리소스 (4)</td><td class="num">2</td><td class="num">2</td></tr>
+  <tr><td>DB · 정상 사유 · 정상 범위 · 미등록 · 답 없음 (23)</td><td class="num">23</td><td class="num">23</td></tr>
+  <tr><td>RAG 대상 = 과거 이력 있음 (38)</td><td class="num">33 (86.8%)</td><td class="num">36 (94.7%)</td></tr>
+  <tr><td>과거 이력 없음 (23)</td><td class="num">21 (91.3%)</td><td class="num">20 (87.0%)</td></tr>
+</table></div>
+<p class="note">4칸 진단(근거 찾음 × 맞음): 개선 1 52 / 7 / 2 / 0 → 개선 2 53 / 5 / 3 / 0. 과거 이력이 있는 문항(RAG 대상)의 정답률이 처음으로 없는 문항보다 높아졌다 — 검색한 사례를 비교해서 쓰게 된 효과.</p>
+
+<h2>7. 판단 — 유지</h2>
+<div class="pt">
+  <p>예측한 5건 중 3건이 풀렸고 점수가 54 → 56 으로 올랐다. 오도 사례를 그대로 쓴 리포트가 12 → 1 로 줄어 규칙이 작동한 것을 근거로 확인했다.
+  안 풀린 C003·C005 는 사례를 빼고도 스스로 OTHER 로 추론한 것, 새로 틀린 C013 은 SQL 컬럼 짐작·LIMIT 잘림 때문이라 문항 번호로 설명된다. 재수정 없이 유지한다.</p>
+</div>
+
+<h2>8. 남은 문제 → 다음 개선</h2>
+<div class="pt high"><h4>③ query_db 설명에 주요 테이블의 시각·키 컬럼 — C013 + 효율</h4>
+  <p>C013 은 없는 컬럼(CHANGE_DT) 짐작과 잘린 조회로 틀렸다. Tool 오류 15.4% 대부분이 같은 컬럼 짐작이고, 조회 상한 도달도 줄어든다.</p></div>
+<div class="pt mid"><h4>"자동 회복 = 원천 문제" 추론 — C003 · C005</h4>
+  <p>계정 문제도 비밀번호가 다시 맞춰지면 회복된다. 회복 시점과 맞물린 계정·설정 근거(변경 이력, 운영 문서의 계정 만료 주기)를 확인하게 하는 판정 규칙 후보.</p></div>
+<div class="pt mid"><h4>④ 리소스 판단 — C042 · C043</h4>
+  <p>OOM 종료를 대용량 파일 메모리 부족으로, 또는 판단 보류로. 프로세스 상태 이력을 한 번에 보여 주는 정형 Tool 후보.</p></div>
+
+<h2>9. 직접 확인</h2>
+<pre>
+cd C:\Users\User\Documents\genai_miniproj\agent
+python bench\check_imp2.py bench\runs\20261210-161115_alarm_eval_imp2 bench\runs\20261210-133308_alarm_eval_imp1
+python bench\score.py bench\runs\20261210-161115_alarm_eval_imp2 --compare bench\runs\20261210-133308_alarm_eval_imp1
+python bench\show_case.py bench\runs\20261210-161115_alarm_eval_imp2 Y01    # 사례와 비교해 근거에서 뺌 → 풀림
+python bench\show_case.py bench\runs\20261210-161115_alarm_eval_imp2 C013   # 설정 변경 조회가 잘림
+</pre>
+
+<footer>run: 개선 2 <code>20261210-161115_alarm_eval_imp2</code> · 기준 개선 1 <code>20261210-133308_alarm_eval_imp1</code>.
+이번 개선 측정 비용 $8.56.</footer>
+
+</main>
+</body>
+</html>
