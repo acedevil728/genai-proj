@@ -39,8 +39,9 @@ def settings() -> Settings:
         raise SystemExit("ANTHROPIC_API_KEY 가 없음: agent/.env 에 넣을 것 (.env.example 참고)")
     return Settings(
         provider=provider,
-        model=os.environ.get("CLAUDE_MODEL", "claude-opus-5-5"),
+        model=os.environ.get("CLAUDE_MODEL", "claude-sonnet-5-5"),   # 최종 측정 모델
         # PHT_EFFORT: 사고 깊이 (low/medium/high). Claude Code 가 자기 설정을 CLAUDE_EFFORT 로 환경에 두므로 겹치지 않는 이름을 쓴다
-        effort=os.environ.get("PHT_EFFORT", "medium"),
+        # 기본값 high: 개선 3 에서 medium 을 시험했으나 근거를 못 찾고 틀리는 오판이 늘어 되돌림
+        effort=os.environ.get("PHT_EFFORT", "high"),
         mask_recipe=os.environ.get("MASK_RECIPE", "true").lower() != "false",
     )

@@ -11,12 +11,18 @@ FORBIDDEN = re.compile(r"\b(insert|update|delete|drop|alter|create|replace|attac
 
 
 def _table_list() -> str:
+    """테이블마다 설명 + 실제 컬럼 이름(시각 컬럼 표시). DB 스키마에서 읽으므로 항상 실제와 같다 (개선 4)."""
     con = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
     try:
         rows = con.execute("SELECT TABLE_NAME, TABLE_DESC FROM TB_META_TABLE ORDER BY TABLE_NAME").fetchall()
+        out = []
+        for t, d in rows:
+            cols = [c[1] for c in con.execute(f"PRAGMA table_info({t})")]
+            times = [c for c in cols if c.endswith("_DT")]
+            out.append(f"- {t}: {d}\n  컬럼: {', '.join(cols)}" + (f" (시각: {', '.join(times)})" if times else ""))
     finally:
         con.close()
-    return "\n".join(f"- {t}: {d}" for t, d in rows)
+    return "\n".join(out)
 
 
 SPEC = {
@@ -27,6 +33,8 @@ SPEC = {
         "- describe: table 의 컬럼 이름·타입·설명 (먼저 컬럼을 확인하고 SQL 을 쓸 것)\n"
         "- query: SELECT/WITH 문 하나 실행, 최대 50행. 날짜는 'YYYY-MM-DD HH:MM:SS' 문자열이라 문자열 비교·substr 로 범위를 건다.\n"
         "건수·분포는 COUNT/GROUP BY 로 DB 에서 집계해 가져온다 (행을 다 가져와 세지 말 것).\n"
+        "컬럼 이름은 아래 목록에 있는 그대로 쓴다. 시각 컬럼 이름이 테이블마다 다르다 (CHG_DT·COLLECT_DT·OCCUR_DT·SAMPLE_DT 등) — 목록에 없는 이름을 짐작하지 말 것.\n"
+        "기간이 넓으면 LIMIT 으로 자르지 말 것: 최근 행만 남아 필요한 행이 빠질 수 있다. 시간 범위를 좁히거나, 조건(KEY_VAL·SERVER_ID·LOT_ID 등)으로 거르거나, COUNT/GROUP BY 로 집계한다.\n"
         "상세 이력(수집·파싱·RV·처리·리소스·세션)은 2026-11-08~12-08, 커넥션 풀 이력은 2026-11-25~, 알람·조치 이력은 2026-05-01~.\n"
         "테이블:\n" + _table_list()
     ),

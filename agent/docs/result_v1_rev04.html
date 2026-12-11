@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개선 4 — query_db 설명에 테이블별 컬럼·조회 안내 (result_v1 rev04)</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d2024; --muted: #5d636b; --line: #e2e2de;
+    --accent: #1f5fbf; --ok: #2f7d4f; --warn: #a8641a; --bad: #b23a3a; --chip: #eef2f8; --code: #f1f1ee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16181b; --panel: #1e2124; --ink: #e6e7e8; --muted: #9aa0a6; --line: #33373c;
+      --accent: #7aa7f0; --ok: #6cc08e; --warn: #e3a35a; --bad: #ee8080; --chip: #25303f; --code: #262a2e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.65 "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 40px 24px 80px; }
+  header { margin-bottom: 28px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0; }
+  h2 { font-size: 19px; margin: 40px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 16px; margin: 24px 0 8px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .lead { font-size: 16px; }
+  .tw { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 14px; background: var(--panel); }
+  th, td { border-bottom: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  code, .mono { font-family: "JetBrains Mono", Consolas, monospace; font-size: 13px; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code); border-radius: 8px; padding: 12px 14px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+  .ok { color: var(--ok); font-weight: 600; } .warn { color: var(--warn); font-weight: 600; } .bad { color: var(--bad); font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; }
+  .flow span.box { border: 1px solid var(--line); background: var(--panel); border-radius: 7px; padding: 5px 10px; font-size: 13.5px; }
+  .flow span.arrow { color: var(--muted); }
+  ol li, ul li { margin: 3px 0; }
+  .pt { border-left: 3px solid var(--accent); padding: 10px 14px; margin: 12px 0; background: var(--panel); border-radius: 0 8px 8px 0; }
+  .pt.high { border-left-color: var(--bad); } .pt.mid { border-left-color: var(--warn); } .pt.low { border-left-color: var(--muted); }
+  .pt h4 { margin: 0 0 4px; font-size: 15px; }
+  .pt p { margin: 4px 0; }
+  .note { color: var(--muted); font-size: 13.5px; }
+  figure.diagram { margin: 14px 0 22px; }
+  figure.diagram svg { display: block; width: 100%; height: auto; }
+  figure.wide { position: relative; left: 50%; transform: translateX(-50%); width: min(1340px, calc(100vw - 32px)); }
+  figcaption { color: var(--muted); font-size: 13.5px; margin-top: 8px; max-width: 1040px; margin-left: auto; margin-right: auto; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>개선 4 — query_db 설명에 테이블별 컬럼·조회 안내 (result_v1 rev04) · 유지</h1>
+  <p class="sub">2026-12-11 · 아이템 1 (알람 원인 분석) · 모델 <code>claude-sonnet-5-5</code> · effort high ·
+  설정 지문 <code>ec4687f2462e</code> → <code>3d2bbc0d4cfc</code> · 평가셋 61건 · 기준: <a href="result_v1_rev02.html">개선 2 측정 (high)</a> — 개선 3(medium)은 되돌림</p>
+</header>
+
+<div class="panel lead">
+  <p style="margin-top:0"><b>먼저 되돌린 것</b>: 개선 3 (effort high → medium). 근거를 잘못 찾고 낸 오답(근거 못 찾고 틀림 0 → 3, C043 장애를 정상 범위로)은
+  비용을 더 들여서라도 막아야 할 오판이라 high 로 되돌렸다. 설정은 개선 2 와 같아 그 측정(56/61)을 기준으로 쓴다.</p>
+  <p><b>바꾼 것 하나</b>: <code>query_db</code> Tool 설명에 테이블별 실제 컬럼·시각 컬럼(DB 스키마에서 자동 생성)과 "컬럼 이름을 짐작하지 말 것", "LIMIT 로 자르지 말고 범위를 좁히거나 집계" 안내.</p>
+  <p style="margin-bottom:0">결과: <b>56/61 → 57/61 (93.4%)</b>, 없는 컬럼 오류 <b>131 → 0</b>, Tool 오류율 15.4 → 0.9%, 필수 근거 확보 <b>84.2 → 90.0%</b>, 비용 그대로. 판단: <b class="ok">유지</b>.</p>
+</div>
+
+<h2>1. 문제와 예측 (바꾸기 전에 기록)</h2>
+<div class="grid2">
+  <div class="panel">
+    <h3 style="margin-top:0">문제</h3>
+    <ul>
+      <li>Tool 호출 941번 중 131번(14%)이 없는 컬럼을 짐작한 조회 오류 — 61건 중 59건, 53번이 변경 이력 테이블의 시각 컬럼(CHANGE_DT·changed_at 등)</li>
+      <li>조회 상한(20회)까지 쓴 10건이 모두 헛조회에 2~5번씩 씀</li>
+      <li>C013: 없는 컬럼 오류 뒤 LIMIT 로 잘라 설정 변경 행을 놓쳐 오판 · C043: 헛조회 5번, 근거 3/5 로 오판</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">예측</h3>
+    <ul>
+      <li>없는 컬럼 오류 거의 0, Tool 오류 15.4% → 3% 안팎</li>
+      <li>상한 도달 10 → 3건 이하, 필수 근거 확보 84.2 → 86~90%</li>
+      <li>정답 56 → 57~58 (C013 풀림, C043 +0~1)</li>
+      <li>C003·C005·C042 는 조회 문제가 아니라 그대로</li>
+      <li>지켜볼 문항: 지금 맞는 상한 도달 문항 C001·C004·C012·C014·C067·X01·Y01</li>
+    </ul>
+  </div>
+</div>
+
+<h2>2. 수정 과정 — 바꾼 곳</h2>
+<div class="tw"><table>
+  <tr><th>파일</th><th>바꾼 내용</th></tr>
+  <tr><td><code>pht_agent/config.py</code>, <code>.env.example</code></td><td>(개선 3 되돌림) <code>PHT_EFFORT</code> 기본값 medium → high</td></tr>
+  <tr><td><code>tools/query_db.py</code> <code>_table_list()</code></td><td>테이블마다 설명 + <b>실제 컬럼 이름</b>과 시각 컬럼(<code>_DT</code>) 표시. <code>PRAGMA table_info</code> 로 DB 스키마에서 읽으므로 항상 실제와 같다</td></tr>
+  <tr><td><code>tools/query_db.py</code> 설명</td><td>"컬럼 이름은 목록 그대로, 시각 컬럼 이름이 테이블마다 다르다(CHG_DT·COLLECT_DT·OCCUR_DT·SAMPLE_DT 등) — 짐작 금지",
+    "기간이 넓으면 LIMIT 로 자르지 말 것: 시간 범위를 좁히거나 조건으로 거르거나 COUNT/GROUP BY 로 집계" (설명 4,457자)</td></tr>
+</table></div>
+
+<h2>3. 진행 과정</h2>
+<ol>
+  <li><b>되돌림 기록</b> — 기록지 3-3 판단에 "이후 되돌림 (effort high)"과 이유를 덧붙임.</li>
+  <li><b>문제와 예측 기록</b> — 기준(high) 측정의 trace 에서 없는 컬럼 오류·상한 도달 문항을 세어 기록지 3-4 에 작성.</li>
+  <li><b>API 없이 확인</b> (<code>bench/check_imp4.py static</code>) — 6개 항목 통과: 설명의 테이블 수 = 메타 테이블 수, 테이블마다 설명의 컬럼 = 실제 컬럼, CHG_DT 표시, 짐작했던 이름 없음, LIMIT 안내, Tool 동작.</li>
+  <li><b>평가셋 61건 측정</b> (effort high) — run <code>20261211-083243_alarm_eval_imp4-high</code> (약 8분, $8.49).</li>
+  <li><b>비교·판단</b> (<code>bench/check_imp4.py run</code>) — 유지.</li>
+</ol>
+
+<h2>4. 결과 (전 → 후)</h2>
+<div class="tw"><table>
+  <tr><th>구성</th><th class="num">맞음</th><th class="num">필수 근거</th><th class="num">없는 컬럼 오류</th><th class="num">Tool 오류</th><th class="num">Tool 호출</th><th class="num">상한 도달</th><th class="num">건당 시간 · 비용</th></tr>
+  <tr><td>개선 2 (기준, high)</td><td class="num">56/61 · 91.8%</td><td class="num">84.2%</td><td class="num">131 / 941</td><td class="num">15.4%</td><td class="num">15.4</td><td class="num">10건</td><td class="num">46.9초 · $0.140</td></tr>
+  <tr><td><b>개선 4</b></td><td class="num"><b>57/61 · 93.4%</b></td><td class="num"><b>90.0%</b></td><td class="num"><b>0</b> / 756</td><td class="num">0.9%</td><td class="num">12.4</td><td class="num">5건</td><td class="num">44.9초 · $0.139</td></tr>
+</table></div>
+<p class="note">남은 Tool 오류 7번은 모두 조회 상한 도달 안내다 (C004·C027·C028·C029·X01). 4칸 진단(근거 찾음×맞음): 53/5/3/0 → 55/3/2/1.</p>
+
+<h3>기준에서 상한까지 쓴 10건</h3>
+<div class="tw"><table>
+  <tr><th>문항</th><th class="num">Tool (전 → 후)</th><th class="num">근거 (전 → 후)</th><th>결과</th></tr>
+  <tr><td>C013</td><td class="num">22 → 13</td><td class="num">3/4 → 3/4</td><td class="ok">풀림 — 변경 이력을 바로 조회해 PRC-02 의 rv.network 오설정을 찾음 (RV_CONFIG_ERROR)</td></tr>
+  <tr><td>C005</td><td class="num">22 → 18</td><td class="num">3/3 → 3/3</td><td class="ok">풀림 (FTP 그룹)</td></tr>
+  <tr><td>C012</td><td class="num">22 → 17</td><td class="num">2/5 → <b>5/5</b></td><td>맞음 유지, 근거 다 찾음</td></tr>
+  <tr><td>C014 · C067</td><td class="num">23 → 11 · 22 → 11</td><td class="num">그대로</td><td>맞음 유지, 조회 절반</td></tr>
+  <tr><td>C001 · C004 · X01</td><td class="num">22 → 20 · 23 · 23</td><td class="num">X01 2/3 → 3/3</td><td>맞음 유지</td></tr>
+  <tr><td>Y01</td><td class="num">22 → 17</td><td class="num">2/3 → 2/3</td><td class="bad">나빠짐 — FTP 530 을 원천 문제(OTHER)로 (FTP 그룹 흔들림)</td></tr>
+  <tr><td>C043</td><td class="num">22 → 14</td><td class="num">3/5 → 2/5</td><td class="bad">그대로 틀림 — 정상 범위로 쓰려다 카테고리와 판정이 안 맞아 검증 실패 → 판단 보류</td></tr>
+</table></div>
+
+<h3>남은 틀림 4건</h3>
+<div class="tw"><table>
+  <tr><th>문항</th><th>낸 것 (정답)</th><th>성격</th></tr>
+  <tr><td>C003 · Y01</td><td>OTHER (FTP_ACCOUNT)</td><td>FTP 530 그룹 — 근거는 다 찾고 "자동 회복 = 원천 문제"로 추론. 5건 중 2건, 실행마다 바뀜</td></tr>
+  <tr><td>C042</td><td>RES_MEMORY_LARGE_FILE (RES_OOM)</td><td>근거 4/5 를 찾고 카테고리를 원인 쪽으로 고름 (분류표의 두 정의가 겹침)</td></tr>
+  <tr><td>C043</td><td>판단 보류 (RES_OOM)</td><td>근거 2/5. 장애를 정상 범위로 보려는 판단이 그대로 — 검증이 형식에서 막아 정상 판정으로 저장되지는 않음</td></tr>
+</table></div>
+
+<h2>5. 예측 대비</h2>
+<div class="tw"><table>
+  <tr><th>예측</th><th>실제</th><th></th></tr>
+  <tr><td>없는 컬럼 오류 거의 0, Tool 오류 3% 안팎</td><td>131 → 0, 15.4 → 0.9%</td><td class="ok">맞음</td></tr>
+  <tr><td>상한 도달 10 → 3건 이하</td><td>10 → 5 (기준의 10건 중 3건 + 새로 2건)</td><td>절반만</td></tr>
+  <tr><td>필수 근거 확보 86~90%</td><td>90.0%</td><td class="ok">맞음</td></tr>
+  <tr><td>정답 57~58, C013 풀림</td><td>57, C013 풀림 (+ C005 풀림, Y01 나빠짐)</td><td class="ok">맞음</td></tr>
+  <tr><td>C043 +0~1</td><td>0 (판단 보류)</td><td>범위 안</td></tr>
+  <tr><td>지켜볼 상한 도달 문항 그대로</td><td>Y01 만 나빠짐 (FTP 흔들림)</td><td>대체로 맞음</td></tr>
+</table></div>
+
+<h2>6. 판단 — 유지</h2>
+<div class="pt">
+  <p>예측한 C013 이 풀렸고 정답이 올랐으며(56 → 57), 헛조회가 사라져 같은 비용으로 근거 확보율이 90% 가 됐다. 기록지의 유지 조건(예측한 문항이 풀리고 점수가 떨어지지 않음)에 맞아 <b>유지</b>한다.</p>
+  <p>Y01 은 같은 FTP 그룹의 C005 가 반대로 풀린 것과 짝을 이루는 흔들림이다(그룹 5건 중 맞음 3 → 3). 형식 검증 실패 1건(C043)은 검증이 잘못된 정상 판정을 막은 경우다.</p>
+</div>
+
+<h2>7. 다음 개선 후보</h2>
+<div class="pt high"><h4>정상 판정 안전 규칙 (C043)</h4>
+  <p>"조치 불필요(정상 범위·정상 사유)"는 정상임을 보여 주는 직접 근거가 있을 때만. 같은 시각의 경고·오류 로그를 "별개"로 빼려면 그 근거를 적게 한다.</p></div>
+<div class="pt high"><h4>헷갈리는 카테고리 쌍의 구분 기준 (C042)</h4>
+  <p>"프로세스가 OOM 으로 종료돼 작업이 누락됐으면 RES_OOM, 종료 없이 메모리 압박·swap 이면 RES_MEMORY_LARGE_FILE" 처럼 구분을 적는다.</p></div>
+<div class="pt mid"><h4>FTP 530 그룹의 결정적 근거 (C003 · Y01)</h4>
+  <p>근거는 다 찾고 해석에서 흔들린다. 계정·비밀번호 쪽 확인(변경 이력, 계정 만료 주기)을 거치게 하는 규칙 후보.</p></div>
+
+<h2>8. 직접 확인</h2>
+<pre>
+cd C:\Users\User\Documents\genai_miniproj\agent
+python bench\check_imp4.py static
+python bench\check_imp4.py run bench\runs\20261211-083243_alarm_eval_imp4-high bench\runs\20261210-161115_alarm_eval_imp2
+python bench\show_case.py bench\runs\20261211-083243_alarm_eval_imp4-high C013   # 변경 이력을 바로 조회해 풀림
+python bench\show_case.py bench\runs\20261211-083243_alarm_eval_imp4-high C043   # 검증 실패 → 판단 보류
+</pre>
+
+<footer>run: 개선 4 <code>20261211-083243_alarm_eval_imp4-high</code> (high) · 기준 개선 2 <code>20261210-161115_alarm_eval_imp2</code> (high). 측정 비용 $8.49.</footer>
+
+</main>
+</body>
+</html>

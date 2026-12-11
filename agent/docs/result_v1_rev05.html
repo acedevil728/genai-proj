@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개선 5 — 반론 검토 단계 추가 (result_v1 rev05)</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d2024; --muted: #5d636b; --line: #e2e2de;
+    --accent: #1f5fbf; --ok: #2f7d4f; --warn: #a8641a; --bad: #b23a3a; --chip: #eef2f8; --code: #f1f1ee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16181b; --panel: #1e2124; --ink: #e6e7e8; --muted: #9aa0a6; --line: #33373c;
+      --accent: #7aa7f0; --ok: #6cc08e; --warn: #e3a35a; --bad: #ee8080; --chip: #25303f; --code: #262a2e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.65 "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 40px 24px 80px; }
+  header { margin-bottom: 28px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0; }
+  h2 { font-size: 19px; margin: 40px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 16px; margin: 24px 0 8px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .lead { font-size: 16px; }
+  .tw { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 14px; background: var(--panel); }
+  th, td { border-bottom: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  code, .mono { font-family: "JetBrains Mono", Consolas, monospace; font-size: 13px; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code); border-radius: 8px; padding: 12px 14px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+  .ok { color: var(--ok); font-weight: 600; } .warn { color: var(--warn); font-weight: 600; } .bad { color: var(--bad); font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; }
+  .flow span.box { border: 1px solid var(--line); background: var(--panel); border-radius: 7px; padding: 5px 10px; font-size: 13.5px; }
+  .flow span.arrow { color: var(--muted); }
+  ol li, ul li { margin: 3px 0; }
+  .pt { border-left: 3px solid var(--accent); padding: 10px 14px; margin: 12px 0; background: var(--panel); border-radius: 0 8px 8px 0; }
+  .pt.high { border-left-color: var(--bad); } .pt.mid { border-left-color: var(--warn); } .pt.low { border-left-color: var(--muted); }
+  .pt h4 { margin: 0 0 4px; font-size: 15px; }
+  .pt p { margin: 4px 0; }
+  .note { color: var(--muted); font-size: 13.5px; }
+  figure.diagram { margin: 14px 0 22px; }
+  figure.diagram svg { display: block; width: 100%; height: auto; }
+  figure.wide { position: relative; left: 50%; transform: translateX(-50%); width: min(1340px, calc(100vw - 32px)); }
+  figcaption { color: var(--muted); font-size: 13.5px; margin-top: 8px; max-width: 1040px; margin-left: auto; margin-right: auto; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>개선 5 — 반론 검토 단계 추가 (result_v1 rev05) · 되돌림</h1>
+  <p class="sub">2026-12-11 · 아이템 1 (알람 원인 분석) · 모델 <code>claude-sonnet-5-5</code> · effort high ·
+  설정 지문 <code>3d2bbc0d4cfc</code> → <code>9565ace8165a</code> → (되돌림) <code>3d2bbc0d4cfc</code> · 평가셋 61건 · 기준: <a href="result_v1_rev04.html">개선 4 (rev04)</a></p>
+</header>
+
+<div class="panel lead">
+  <p style="margin-top:0"><b>바꾼 것 하나</b> (개선 타입: 워크플로 — 검토 단계 추가): 리포트가 저장 전 검증을 통과하면, 같은 대화에 <b>반론 검토</b>를 한 번 더 요청한다.
+  경쟁하는 원인 후보 1~2개와 각각을 지지·반박하는 근거를 적고, 필요하면 추가 조회, 다른 후보가 더 잘 설명할 때만 리포트를 고친다.</p>
+  <p>결과: <b>57/61 → 54/61 (88.5%)</b>. 검토가 바꾼 리포트는 61건 중 <b>1건(C042, 맞게 바뀜)</b>, 틀리게 바꾼 것 0건. 하락 4건(FTP 그룹)은 검토 <b>전</b> 리포트에서 이미 틀려 있었다.
+  건당 비용 +19%, 시간 +24%. 판단: <b class="bad">되돌림</b>.</p>
+  <p style="margin-bottom:0">알게 된 것: 자기 검토는 59건에서 "유지" — 처음 결론을 <b>바꾸기보다 정당화</b>하는 쪽으로 작동했다. 예측한 C043·C003·Y01 은 하나도 바뀌지 않았다.</p>
+</div>
+
+<h2>1. 문제와 예측 (바꾸기 전에 기록)</h2>
+<div class="grid2">
+  <div class="panel">
+    <h3 style="margin-top:0">문제</h3>
+    <ul>
+      <li>남은 틀림 4건(C003·Y01·C042·C043)은 모두 근거는 찾았는데 판단을 잘못함 — 처음 세운 결론을 경쟁 후보와 비교하지 않고 확정</li>
+      <li>C003·Y01: 맞은 FTP 리포트와 근거가 거의 같은데 "변경 없이 자동 회복 = 원천 문제"로 OTHER</li>
+      <li>C042: 겹치는 두 카테고리 중 원인 쪽 · C043: 장애를 정상 범위로 쓰려다 검증 실패 → 판단 보류</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">예측</h3>
+    <ul>
+      <li>C043 풀림, C003·Y01 +0~2, C042 +0~1 → 57 → 58~60/61</li>
+      <li>건당 비용 +15~25%, 시간 +10초 안팎</li>
+      <li>위험: 맞던 결론을 근거 없이 뒤집음 (바뀐 수와 맞게·틀리게 바뀐 수를 셈)</li>
+      <li>지켜볼 문항: 정상 범위·정상 사유 8건, 지금 맞는 FTP C001·C004·C005·X01</li>
+    </ul>
+  </div>
+</div>
+
+<h2>2. 수정 과정 — 바꾼 곳 (되돌림)</h2>
+<div class="tw"><table>
+  <tr><th>파일</th><th>바꾼 내용</th></tr>
+  <tr><td><code>pht_agent/prompts/review_alarm.md</code> (새 파일)</td><td>검토 요청문: ① 경쟁 원인 후보 1~2개(판정 구분이 다른 후보 하나 포함) ② 후보마다 지지·반박 근거, 결론을 가를 근거가 없으면 Tool 로 확인 ③ 다른 후보가 더 잘 설명할 때만 수정.
+    답 첫 줄은 <code>검토 결과: 유지</code> / <code>검토 결과: 수정</code>, 유지면 리포트를 다시 쓰지 않음</td></tr>
+  <tr><td><code>pht_agent/runner.py</code> <code>review()</code></td><td>검증을 통과한 리포트에만 검토 요청을 같은 대화에 덧붙임(앞 메시지는 고치지 않음 — 캐시 유지). "수정"이고 새 리포트가 검증을 통과할 때만 결과를 바꾸고, 아니면 검토 전 리포트를 씀.
+    trace 에 <code>review</code> 기록(첫 줄, 바뀜 여부, 카테고리 전 → 후). 검토 요청문은 설정 지문에 포함</td></tr>
+</table></div>
+<p class="note">판단에 따라 <code>runner.py</code> 를 git 으로 원복하고 검토 요청문을 지웠다 (설정 지문 <code>3d2bbc0d4cfc</code>, 개선 4 상태).</p>
+
+<h2>3. 진행 과정</h2>
+<ol>
+  <li><b>기록</b> — 기록지 3-5 "문제와 예측" 작성.</li>
+  <li><b>API 없이 확인</b> (<code>bench/check_imp5.py static</code>) — 가짜 LLM 으로 세 경우 7개 항목 통과: 유지면 원래 리포트, 수정이면 새 리포트(OTHER → FTP_ACCOUNT), 리포트 없는 "수정"이면 원래 리포트 유지, LLM 호출 1 + 1.</li>
+  <li><b>평가셋 61건 측정</b> (effort high) — run <code>20261211-085825_alarm_eval_imp5-review</code> (약 10분, $10.13).</li>
+  <li><b>비교·판단</b> (<code>bench/check_imp5.py run</code>) — 되돌림, 원복.</li>
+</ol>
+
+<h2>4. 결과 (전 → 후)</h2>
+<div class="tw"><table>
+  <tr><th>구성</th><th class="num">맞음</th><th class="num">판정</th><th class="num">필수 근거</th><th class="num">LLM 호출</th><th class="num">Tool 호출</th><th class="num">건당 시간 · 비용</th></tr>
+  <tr><td>개선 4 (기준)</td><td class="num">57/61 · 93.4%</td><td class="num">98.4%</td><td class="num">90.0%</td><td class="num">5.6</td><td class="num">12.4</td><td class="num">44.9초 · $0.139</td></tr>
+  <tr><td><b>개선 5</b></td><td class="num"><b>54/61 · 88.5%</b></td><td class="num">100%</td><td class="num">89.0%</td><td class="num">7.1</td><td class="num">13.2</td><td class="num">55.6초 · $0.166</td></tr>
+  <tr><td>개선 5, 검토 전 리포트로 채점</td><td class="num">53/61</td><td colspan="5">같은 실행 안에서 검토 전 → 후: <b>53 → 54</b> (검토의 효과 = +1)</td></tr>
+</table></div>
+
+<h3>검토가 한 일</h3>
+<div class="tw"><table>
+  <tr><th>항목</th><th>값</th></tr>
+  <tr><td>검토를 거친 문항</td><td>61/61 (검증 실패로 검토를 못 한 문항 없음)</td></tr>
+  <tr><td>첫 줄</td><td>유지 59 · 수정 1 · 일본어로 "検討結果: 維持" 1 (유지로 처리)</td></tr>
+  <tr><td>검토 중 추가 조회</td><td>36건에서, 평균 1.2회</td></tr>
+  <tr><td>바뀐 리포트</td><td><b>C042</b> RES_MEMORY_LARGE_FILE → <b>RES_OOM</b> (맞게 바뀜): "분류표 설명은 대용량 파일 '동시 처리'·swap 인데 이번은 단일 프로세스 OOM 종료와 Lot 누락" — 분류표 정의를 다시 대조</td></tr>
+  <tr><td>틀리게 바뀐 리포트</td><td class="ok">0건 — 정상 범위·정상 사유 8/8 유지</td></tr>
+</table></div>
+
+<h3>달라진 문항</h3>
+<div class="tw"><table>
+  <tr><th>문항</th><th>낸 것 (정답)</th><th>설명</th></tr>
+  <tr><td>C042</td><td class="ok">RES_OOM</td><td>검토로 풀림</td></tr>
+  <tr><td>C001·C004·C005·X01 (나빠짐)</td><td class="bad">OTHER (FTP_ACCOUNT)</td><td>검토 <b>전</b> 리포트에서 이미 OTHER — FTP 그룹 6건이 이번 실행에선 모두 OTHER(개선 4 실행은 4/6 맞음). 검토는 "비밀번호는 환경 변수에서 읽어 재기동해야 바뀌는데 재기동 없이 회복 → 계정 문제 반박" 등으로 OTHER 를 유지</td></tr>
+  <tr><td>C003·Y01</td><td class="bad">OTHER (FTP_ACCOUNT)</td><td>그대로, 검토도 유지</td></tr>
+  <tr><td>C043</td><td class="bad">fault/OTHER (RES_OOM)</td><td>판단 보류 → 장애로 판정(판정은 맞음), 카테고리는 틀림. 검토는 추가 조회 없이 유지 — 프로세스 상태 이력을 끝내 보지 않음</td></tr>
+</table></div>
+
+<h2>5. 예측 대비</h2>
+<div class="tw"><table>
+  <tr><th>예측</th><th>실제</th><th></th></tr>
+  <tr><td>C043 풀림</td><td>검토가 유지 (조회 0회)</td><td class="bad">틀림</td></tr>
+  <tr><td>C003·Y01 +0~2</td><td>0 — 검토가 오히려 OTHER 근거를 보강</td><td class="bad">틀림</td></tr>
+  <tr><td>C042 +0~1</td><td>+1 (검토로 맞게 바뀜)</td><td class="ok">맞음</td></tr>
+  <tr><td>정답 58~60</td><td>54 (검토 효과만 보면 53 → 54)</td><td class="bad">틀림</td></tr>
+  <tr><td>비용 +15~25%</td><td>+19%, 시간 +24%</td><td class="ok">맞음</td></tr>
+  <tr><td>맞던 결론을 뒤집는 위험</td><td>0건, 정상 8/8</td><td class="ok">일어나지 않음</td></tr>
+</table></div>
+
+<h2>6. 판단 — 되돌림, 그리고 알게 된 것</h2>
+<div class="pt high">
+  <p>점수가 떨어졌고(57 → 54) 주로 겨냥한 C043·C003·Y01 이 풀리지 않아 규칙대로 <b>되돌린다</b>.
+  하락은 검토가 만든 것이 아니라(검토 전 53 → 후 54) 실행마다 흔들리는 FTP 그룹 때문이지만, 검토의 효과는 +1건에 비용 +19%·시간 +24% 다.</p>
+  <p><b>① 자기 검토는 확증 쪽으로 작동</b> — 같은 대화에서 자기 결론을 검토하면 59/61 이 "유지"였고, 틀린 FTP 6건은 오히려 OTHER 를 뒷받침하는 논리를 더 찾았다.
+  바뀐 1건(C042)은 근거 해석이 아니라 <b>분류표 정의를 다시 대조</b>한 경우다 → 정의 대조는 검토보다 Skill 의 구분 기준으로 주는 편이 싸다.</p>
+  <p><b>② FTP 그룹의 흔들림이 점수를 좌우</b> — 6건이 실행에 따라 0~4건 맞는다(이번 0, 개선 4 는 4). 한 번의 측정에서 ±4 가 이 그룹에서 나온다. 검토 단계의 논리(재기동 없이 회복 → 계정 문제 아님)도 그럴듯해 재료 자체가 두 해석을 허용하는 함정(T15)으로 보인다.</p>
+  <p><b>③ C043 은 프로세스 상태 이력을 보지 않는 한 풀리지 않는다</b> — 검토도 추가 조회 없이 기존 근거만 다시 읽었다.</p>
+</div>
+
+<h2>7. 다음 개선 후보</h2>
+<div class="pt high"><h4>헷갈리는 카테고리 쌍의 구분 기준 — Skill (C042)</h4>
+  <p>검토가 C042 를 고친 방식(분류표 정의 대조)을 리포트 Skill 에 구분 기준으로 넣으면 검토 비용 없이 같은 효과를 기대할 수 있다.</p></div>
+<div class="pt high"><h4>정상·증상 판정 전 리소스 확인 — 검증 코드 또는 Tool (C043)</h4>
+  <p>"조치 불필요" 또는 OTHER 로 판정할 때 같은 시간대 프로세스 상태 이력(OOM·재기동) 확인을 강제하는 검증 규칙.</p></div>
+<div class="pt mid"><h4>FTP 그룹 흔들림 — 측정 방법</h4>
+  <p>최종 설정을 고를 때 이 그룹의 흔들림(±4)을 감안해야 한다. 개선이 아니라 해석의 주의점.</p></div>
+
+<h2>8. 직접 확인</h2>
+<pre>
+cd C:\Users\User\Documents\genai_miniproj\agent
+python bench\check_imp5.py run bench\runs\20261211-085825_alarm_eval_imp5-review bench\runs\20261211-083243_alarm_eval_imp4-high
+python bench\show_case.py bench\runs\20261211-085825_alarm_eval_imp5-review C042   # 검토로 RES_OOM 으로 바뀜
+python bench\show_case.py bench\runs\20261211-085825_alarm_eval_imp5-review C004   # 검토 전부터 OTHER, 검토는 유지
+</pre>
+
+<footer>run: 개선 5 <code>20261211-085825_alarm_eval_imp5-review</code> (high) · 기준 개선 4 <code>20261211-083243_alarm_eval_imp4-high</code>. 측정 비용 $10.13.</footer>
+
+</main>
+</body>
+</html>
