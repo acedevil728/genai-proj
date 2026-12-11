@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./agent/.env)",
+      "Read(./simulator/eval/**)",
+      "Edit(./simulator/eval/**)",
+      "Write(./simulator/eval/**)",
+      "Read(./simulator/generator/**)",
+      "Edit(./simulator/generator/**)",
+      "Write(./simulator/generator/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/agent/.claude/hooks/guard.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

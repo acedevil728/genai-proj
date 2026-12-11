@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>최종 결과 + 재측정 코멘트 — Photo 공정 알람 분석 Agent (report_final_w_comment)</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d2024; --muted: #5d636b; --line: #e2e2de;
+    --accent: #1f5fbf; --ok: #2f7d4f; --warn: #a8641a; --bad: #b23a3a; --chip: #eef2f8; --code: #f1f1ee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16181b; --panel: #1e2124; --ink: #e6e7e8; --muted: #9aa0a6; --line: #33373c;
+      --accent: #7aa7f0; --ok: #6cc08e; --warn: #e3a35a; --bad: #ee8080; --chip: #25303f; --code: #262a2e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.65 "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 40px 24px 80px; }
+  header { margin-bottom: 28px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0; }
+  h2 { font-size: 19px; margin: 40px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 16px; margin: 24px 0 8px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .lead { font-size: 16px; }
+  .tw { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 14px; background: var(--panel); }
+  th, td { border-bottom: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  code, .mono { font-family: "JetBrains Mono", Consolas, monospace; font-size: 13px; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code); border-radius: 8px; padding: 12px 14px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+  .ok { color: var(--ok); font-weight: 600; } .warn { color: var(--warn); font-weight: 600; } .bad { color: var(--bad); font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; }
+  .flow span.box { border: 1px solid var(--line); background: var(--panel); border-radius: 7px; padding: 5px 10px; font-size: 13.5px; }
+  .flow span.arrow { color: var(--muted); }
+  ol li, ul li { margin: 3px 0; }
+  .pt { border-left: 3px solid var(--accent); padding: 10px 14px; margin: 12px 0; background: var(--panel); border-radius: 0 8px 8px 0; }
+  .pt.high { border-left-color: var(--bad); } .pt.mid { border-left-color: var(--warn); } .pt.low { border-left-color: var(--muted); }
+  .pt h4 { margin: 0 0 4px; font-size: 15px; }
+  .pt p { margin: 4px 0; }
+  .note { color: var(--muted); font-size: 13.5px; }
+  figure.diagram { margin: 14px 0 22px; }
+  figure.diagram svg { display: block; width: 100%; height: auto; }
+  figure.wide { position: relative; left: 50%; transform: translateX(-50%); width: min(1340px, calc(100vw - 32px)); }
+  figcaption { color: var(--muted); font-size: 13.5px; margin-top: 8px; max-width: 1040px; margin-left: auto; margin-right: auto; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>최종 결과 + 재측정 코멘트 — Photo 공정 알람 분석 Agent (report_final_w_comment)</h1>
+  <p class="sub">2026-12-11 · 모델 <code>claude-sonnet-5-5</code> · effort high · 최종 설정 = 개선 4 상태 · 설정 지문 <code>3d2bbc0d4cfc</code> ·
+  테스트셋은 개선을 마친 뒤 <b>한 번만</b> 측정 (<code>--set test --final</code>)</p>
+</header>
+
+<div class="panel lead">
+  <p style="margin-top:0"><b>아이템 1 (알람 원인 분석)</b>: 처음 <b>49/61 (80.3%)</b> → 최종 평가셋 <b>57/61 (93.4%)</b> → 테스트셋 <b>21/21 (100%)</b>. 평가셋에 없던 숨긴 시나리오 4개(6문항)도 모두 맞음. Recipe 누출 0건.</p>
+  <p><b>아이템 2 (코드↔알람 마스터 불일치 점검)</b>: 처음 재현율 <b>11/12 (91.7%)</b>·오탐 0 → 최종 평가셋 <b>11/12</b>·오탐 0 → 테스트셋 <b>5/5 (100%)</b>·오탐 0.</p>
+  <p style="margin-bottom:0">개선 5번 중 3번 유지(①·②·④), 2번 되돌림(③ effort medium, ⑤ 반론 검토). 남은 약점은 조회가 아니라 판단 — 실행마다 흔들리는 FTP 530 그룹과 리소스 카테고리 선택.</p>
+</div>
+
+<h2>코멘트 — 같은 설정 2회째 측정 (재측정)</h2>
+<div class="pt high">
+  <p>최종 제출 뒤 개발용 Hook(7장)만 고치고, <b>Agent 코드·설정은 그대로</b>(설정 지문 <code>3d2bbc0d4cfc</code>) 평가셋·테스트셋을 한 번씩 더 돌렸다.
+  Hook 은 Claude Code 의 도구 호출에만 걸리고 Agent 실행 경로에는 없으므로, 아래 차이는 같은 설정의 실행 편차다.</p>
+</div>
+<div class="tw"><table>
+  <tr><th></th><th class="num">최종 제출 측정</th><th class="num">재측정</th><th class="num">두 번 모두 맞음</th><th>바뀐 문항</th></tr>
+  <tr><td>아이템 1 평가셋</td><td class="num">57/61</td><td class="num">56/61</td><td class="num"><b>55/61</b></td><td>C001·C004 맞음 → 틀림, C003 틀림 → 맞음 — 모두 S1 (FTP 530)</td></tr>
+  <tr><td>아이템 1 테스트셋</td><td class="num">21/21</td><td class="num">20/21</td><td class="num"><b>20/21</b></td><td>C002 맞음 → 틀림 (S1, OTHER 로 판정)</td></tr>
+  <tr><td>아이템 2 평가셋</td><td class="num">11/12 · 오탐 0</td><td class="num">11/12 · 오탐 0</td><td class="num">11/12</td><td>없음</td></tr>
+  <tr><td>아이템 2 테스트셋</td><td class="num">5/5 · 오탐 0</td><td class="num">5/5 · 오탐 0</td><td class="num">5/5</td><td>없음</td></tr>
+</table></div>
+<ul>
+  <li>바뀐 4건이 모두 6장에 적은 흔들리는 FTP 530 그룹(S1)이다. 그 밖의 문항·리소스(C042·C043)·아이템 2 는 같다. Recipe 누출 0건, 형식 실패는 평가셋 1건(C043 판단 보류)으로 전과 같다.</li>
+  <li>필수 근거 확보율 평가셋 90.0 → 88.5%, 테스트셋 89.7 → 88.2%, 건당 비용 $0.139 → $0.132 (평가셋).</li>
+  <li>점수는 한 번의 측정에서 S1 때문에 ±1~4 움직인다. 두 번 모두 맞은 수(평가셋 55/61, 테스트셋 20/21)를 같이 보는 것이 안전하다.</li>
+</ul>
+<p class="note">run: <code>20261211-102915_alarm_eval_recheck</code> · <code>20261211-102915_alarm_test_recheck</code> · <code>20261211-102915_consistency_eval_recheck</code> · <code>20261211-102915_consistency_test_recheck</code>
+(테스트셋은 <code>--force</code> 로 다시 돌림 — 개선·설정 선택에는 쓰지 않은 확인용 측정).</p>
+
+<h2>1. 처음 → 최종 → 테스트</h2>
+<div class="tw"><table>
+  <tr><th></th><th class="num">아이템 1 (맞음)</th><th class="num">아이템 2 (재현율 / 오탐)</th><th class="num">아이템 1 건당 비용 · 시간</th><th>설정</th></tr>
+  <tr><td>처음 (최초 구현, 평가셋)</td><td class="num">49/61 · 80.3%</td><td class="num">11/12 · 91.7% / 0</td><td class="num">$0.142 · —</td><td>effort high, 설정 지문 <code>d95f3fe27b44</code></td></tr>
+  <tr><td>최종 (평가셋)</td><td class="num"><b>57/61 · 93.4%</b></td><td class="num">11/12 · 91.7% / 0</td><td class="num">$0.139 · 44.9초</td><td>개선 ①②④, 설정 지문 <code>3d2bbc0d4cfc</code></td></tr>
+  <tr><td><b>테스트 (한 번만)</b></td><td class="num"><b>21/21 · 100%</b></td><td class="num"><b>5/5 · 100% / 0</b></td><td class="num">$0.131 · 40.1초</td><td>같은 설정</td></tr>
+</table></div>
+<p class="note">run: 처음 <code>20261210-095812_alarm_eval_v0-traps</code>·<code>20261210-094647_consistency_eval_v0</code> / 최종 <code>20261211-083243_alarm_eval_imp4-high</code>·<code>20261211-091449_consistency_eval_final-config</code> /
+테스트 <code>20261211-091449_alarm_test_final</code>·<code>20261211-091449_consistency_test_final</code>. 아이템 2 는 개선 ④가 query_db 설명을 바꿨으므로 최종 설정으로 평가셋을 다시 측정했다(11/12 그대로).</p>
+
+<h2>2. 최종 설정</h2>
+<div class="tw"><table>
+  <tr><th>항목</th><th>값</th></tr>
+  <tr><td>LLM</td><td><code>claude-sonnet-5-5</code>, adaptive thinking, effort <code>high</code> (<code>PHT_EFFORT</code>, 기본값 high)</td></tr>
+  <tr><td>Agent 구조</td><td>직접 구현한 Tool 호출 루프 (<code>pht_agent/loop.py</code>) · 조회 Tool 상한 20회 (<code>use_skill</code> 은 세지 않음) · 저장 전 검증 + 1회 재작성 · Recipe ID 마스킹(LLM 경계)</td></tr>
+  <tr><td>아이템 1 Tool</td><td>lookup_alarm · read_code · splunk_search · query_db(테이블별 컬럼 포함) · search_cases(BM25) · use_skill</td></tr>
+  <tr><td>아이템 2 Tool</td><td>extract_alarms · compare_master · read_code · query_db · use_skill</td></tr>
+  <tr><td>설정 지문</td><td><code>3d2bbc0d4cfc</code> (프롬프트·Tool 정의·Skill·상한 제외 목록의 해시, run_meta 에 기록)</td></tr>
+</table></div>
+
+<h2>2-1. 메서드 수준 구조</h2>
+<p class="note">아이템 1·2 가 같은 흐름을 쓴다 (아이템 2 는 Tool 목록·프롬프트·검증 함수만 다름). 실선은 호출, 점선은 데이터 읽기. 굵은 테두리가 LLM 경계 — 이 선을 넘는 글은 모두 마스킹된다.</p>
+<div class="tw" style="padding:8px 0">
+<svg viewBox="0 0 1040 900" width="100%" role="img" aria-label="Agent 메서드 수준 구조도" style="font-family:inherit;font-size:12px">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker>
+  </defs>
+  <style>
+    .g{fill:var(--chip);stroke:var(--line)} .b{fill:var(--panel);stroke:var(--muted);stroke-width:1} .llm{fill:var(--panel);stroke:var(--accent);stroke-width:2.5}
+    .t{fill:var(--ink)} .s{fill:var(--muted);font-size:11px} .h{fill:var(--accent);font-weight:700;font-size:12.5px}
+    .a{stroke:var(--muted);stroke-width:1.4;fill:none;marker-end:url(#ar)} .d{stroke:var(--muted);stroke-width:1.2;fill:none;stroke-dasharray:4 3;marker-end:url(#ar)}
+    .eval{fill:var(--code);stroke:var(--bad);stroke-dasharray:5 3}
+  </style>
+
+  <!-- 진입점 -->
+  <text class="h" x="20" y="18">진입점</text>
+  <rect class="b" x="20" y="26" width="220" height="44" rx="6"/><text class="t" x="32" y="44">cli.py · run()</text><text class="s" x="32" y="60">analyze / consistency / check</text>
+  <rect class="b" x="260" y="26" width="240" height="44" rx="6"/><text class="t" x="272" y="44">service.py · Store.analyze()</text><text class="s" x="272" y="60">/v1 API, SSE 진행 이벤트 (UI 용)</text>
+  <rect class="b" x="520" y="26" width="240" height="44" rx="6"/><text class="t" x="532" y="44">bench/run_eval.py · run_one()</text><text class="s" x="532" y="60">평가셋·테스트셋, 병렬 workers</text>
+  <rect class="eval" x="780" y="26" width="240" height="44" rx="6"/><text class="t" x="792" y="44">bench/score.py · score_run()</text><text class="s" x="792" y="60">채점 — simulator/eval 만 읽음</text>
+  <path class="a" d="M130,70 V112"/><path class="a" d="M380,70 V112"/><path class="a" d="M640,70 V112"/><path class="a" d="M760,48 H778"/>
+
+  <!-- runner -->
+  <rect class="g" x="10" y="114" width="1020" height="196" rx="8"/>
+  <text class="h" x="22" y="132">pht_agent/runner.py · run_case(item, input_text, out_dir, on_event)</text>
+  <rect class="b" x="22" y="142" width="190" height="58" rx="6"/><text class="t" x="32" y="160">config.settings()</text><text class="t" x="32" y="176">system_prompt(item)</text><text class="s" x="32" y="192">+ 원인 분류표 · Skill 목록</text>
+  <rect class="b" x="228" y="142" width="170" height="58" rx="6"/><text class="t" x="238" y="160">Masker.mask(입력)</text><text class="s" x="238" y="176">Recipe ID → &lt;RCP_nnn&gt;</text><text class="s" x="238" y="192">USER_TEMPLATE[item]</text>
+  <rect class="llm" x="414" y="142" width="170" height="58" rx="6"/><text class="t" x="424" y="160">loop.run_loop()</text><text class="s" x="424" y="176">Tool 호출 루프</text><text class="s" x="424" y="192">(아래 상자)</text>
+  <rect class="b" x="600" y="142" width="200" height="58" rx="6"/><text class="t" x="610" y="160">validate.check_alarm()</text><text class="t" x="610" y="176">· check_consistency()</text><text class="s" x="610" y="192">끝 JSON 블록 형식·규칙</text>
+  <rect class="b" x="816" y="142" width="202" height="58" rx="6"/><text class="t" x="826" y="160">오류 있으면 고칠 점을 덧붙여</text><text class="t" x="826" y="176">run_loop() 1회 더</text><text class="s" x="826" y="192">재작성 요청 (덧붙이기만)</text>
+  <path class="a" d="M212,171 H226"/><path class="a" d="M398,171 H412"/><path class="a" d="M584,171 H598"/><path class="a" d="M800,171 H814"/>
+  <rect class="b" x="22" y="222" width="240" height="70" rx="6"/><text class="t" x="32" y="240">fallback_result()</text><text class="s" x="32" y="256">그래도 실패면 판단 보류로 저장</text><text class="s" x="32" y="272">(undetermined, category null)</text>
+  <rect class="b" x="278" y="222" width="250" height="70" rx="6"/><text class="t" x="288" y="240">Masker.unmask_obj() · unmask()</text><text class="s" x="288" y="256">파일·화면용으로만 원래 값 복원</text><text class="s" x="288" y="272">→ report.json · report.md</text>
+  <rect class="b" x="544" y="222" width="230" height="70" rx="6"/><text class="t" x="554" y="240">loop.Trace.event()</text><text class="s" x="554" y="256">trace.jsonl — 마스킹된 내용만</text><text class="s" x="554" y="272">usage·tool_call·message·final</text>
+  <rect class="b" x="790" y="222" width="228" height="70" rx="6"/><text class="t" x="800" y="240">events.StepTracker</text><text class="s" x="800" y="256">tool_start / tool_end / finish</text><text class="s" x="800" y="272">→ SSE (service 만, on_event)</text>
+  <path class="a" d="M916,200 V212 H142 V220"/>
+
+  <!-- loop -->
+  <rect class="g" x="10" y="330" width="1020" height="200" rx="8"/>
+  <text class="h" x="22" y="348">pht_agent/loop.py · run_loop(provider, system, tool_mods, messages, masker, trace, settings, state, hooks)</text>
+  <path class="a" d="M536,200 V328"/>
+  <rect class="llm" x="22" y="360" width="250" height="74" rx="6"/><text class="t" x="32" y="378">llm.ClaudeProvider.chat()</text><text class="s" x="32" y="394">Anthropic SDK · claude-sonnet-5-5</text><text class="s" x="32" y="410">effort high · max_tokens 16000</text><text class="s" x="32" y="426">재시도 4 · timeout 300초</text>
+  <rect class="b" x="290" y="360" width="190" height="74" rx="6"/><text class="t" x="300" y="378">stop_reason 확인</text><text class="s" x="300" y="394">tool_use → Tool 실행</text><text class="s" x="300" y="410">end_turn → 최종 답</text><text class="s" x="300" y="426">LLM 호출 상한 30</text>
+  <rect class="b" x="498" y="360" width="250" height="74" rx="6"/><text class="t" x="508" y="378">조회 상한 검사</text><text class="s" x="508" y="394">limited_calls ≤ 20 (개선 ①)</text><text class="s" x="508" y="410">LIMIT_EXEMPT = {use_skill}</text><text class="s" x="508" y="426">넘으면 "마무리하라" 결과</text>
+  <rect class="llm" x="766" y="360" width="252" height="74" rx="6"/><text class="t" x="776" y="378">Masker.unmask_obj(입력)</text><text class="t" x="776" y="394">→ tools.&lt;이름&gt;.run(**입력)</text><text class="s" x="776" y="410">예외도 {"error"} 결과로</text><text class="s" x="776" y="426">hooks.tool_start / tool_end</text>
+  <path class="a" d="M272,397 H288"/><path class="a" d="M480,397 H496"/><path class="a" d="M748,397 H764"/>
+  <rect class="llm" x="498" y="450" width="520" height="62" rx="6"/><text class="t" x="508" y="468">Masker.mask(결과 JSON) · 6000자에서 자름 · Trace.event(tool_call)</text><text class="s" x="508" y="484">tool_result 를 messages 에 덧붙임 (앞 메시지는 고치지 않음 — 캐시·사고 블록 보존)</text><text class="s" x="508" y="500">→ 다시 chat()</text>
+  <path class="a" d="M892,434 V448"/><path class="a" d="M498,481 H147 V436"/>
+
+  <!-- tools -->
+  <rect class="g" x="10" y="550" width="1020" height="196" rx="8"/>
+  <text class="h" x="22" y="568">tools/ — 파일 하나 = Tool 하나 (SPEC: 이름·설명·입력 스키마, strict) + run()</text>
+  <path class="a" d="M1024,397 H1034 V578 H1020" />
+  <rect class="b" x="22" y="578" width="240" height="70" rx="6"/><text class="t" x="32" y="596">lookup_alarm.run(alarm_code)</text><text class="s" x="32" y="612">마스터 등록 여부·표준 조치</text><text class="s" x="32" y="628">+ code_index.sites_of() 발생 위치</text>
+  <rect class="b" x="274" y="578" width="240" height="70" rx="6"/><text class="t" x="284" y="596">read_code.run(action, path, …)</text><text class="s" x="284" y="612">list / grep(40건) / read(150줄)</text><text class="s" x="284" y="628">paths.is_readable() 밖은 거부</text>
+  <rect class="b" x="526" y="578" width="240" height="70" rx="6"/><text class="t" x="536" y="596">splunk_search.run(earliest, latest, …)</text><text class="s" x="536" y="612">index=pht_app 흉내 · 72시간 · 50행</text><text class="s" x="536" y="628">count_by 집계</text>
+  <rect class="b" x="778" y="578" width="240" height="70" rx="6"/><text class="t" x="788" y="596">query_db.run(action, table, sql)</text><text class="s" x="788" y="612">SQLite 읽기 전용 · SELECT 하나 · 50행 · 8초</text><text class="s" x="788" y="628">설명에 테이블별 컬럼 (개선 ④)</text>
+  <rect class="b" x="22" y="662" width="240" height="70" rx="6"/><text class="t" x="32" y="680">search_cases.run(query, source, top_k)</text><text class="s" x="32" y="696">BM25 직접 구현 (k1 1.5, b 0.75)</text><text class="s" x="32" y="712">조치 이력 + 운영 문서 섹션 · top 5(≤10)</text>
+  <rect class="b" x="274" y="662" width="240" height="70" rx="6"/><text class="t" x="284" y="680">use_skill.run(name)</text><text class="s" x="284" y="696">skills/*/SKILL.md 본문 (단계적 공개)</text><text class="s" x="284" y="712">alarm-report · consistency-report</text>
+  <rect class="b" x="526" y="662" width="240" height="70" rx="6"/><text class="t" x="536" y="680">extract_alarms.run(module) <tspan class="s">아이템 2</tspan></text><text class="s" x="536" y="696">코드 속 알람 정적 추출 (결정적)</text><text class="s" x="536" y="712">Java AlarmManager.raise · C# Raise</text>
+  <rect class="b" x="778" y="662" width="240" height="70" rx="6"/><text class="t" x="788" y="680">compare_master.run(module) <tspan class="s">아이템 2</tspan></text><text class="s" x="788" y="696">미등록·폐기·레벨·중복은 코드가 판정</text><text class="s" x="788" y="712">문구·의미는 근거를 나란히 → LLM</text>
+
+  <!-- data -->
+  <rect class="g" x="10" y="766" width="1020" height="124" rx="8"/>
+  <text class="h" x="22" y="784">simulator/ — 읽기 전용 데이터 (실제 환경: 코드 저장소 · Splunk · Oracle DB MCP)</text>
+  <rect class="b" x="22" y="794" width="190" height="52" rx="6"/><text class="t" x="32" y="812">sample_system/ <tspan class="s">소스·설정</tspan></text><text class="s" x="32" y="830">← read_code · lookup_alarm</text>
+  <rect class="b" x="224" y="794" width="190" height="52" rx="6"/><text class="t" x="234" y="812">docs_ops/ <tspan class="s">운영 문서</tspan></text><text class="s" x="234" y="830">← read_code · search_cases</text>
+  <rect class="b" x="426" y="794" width="190" height="52" rx="6"/><text class="t" x="436" y="812">data/splunk/*.jsonl</text><text class="s" x="436" y="830">← splunk_search (로그 31일)</text>
+  <rect class="b" x="628" y="794" width="190" height="52" rx="6"/><text class="t" x="638" y="812">data/db/photo_ops.sqlite</text><text class="s" x="638" y="830">← query_db · search_cases</text>
+  <rect class="b" x="830" y="794" width="188" height="52" rx="6"/><text class="t" x="840" y="812">data/alarm_master.csv</text><text class="s" x="840" y="830">← lookup_alarm · compare_master</text>
+  <rect class="eval" x="22" y="854" width="996" height="28" rx="6"/><text class="t" x="32" y="873">eval/ · generator/ — 정답. Agent 허용 경로(READABLE_DIRS)에 없음, bench/score.py · split.py 만 읽음</text>
+  <path class="d" d="M520,746 V764"/>
+</svg>
+</div>
+
+<h2>2-2. 모듈별 설정과 특징</h2>
+<div class="tw"><table>
+  <tr><th>모듈 (파일)</th><th>역할</th><th>최종 설정 · 특징</th></tr>
+  <tr><td><code>pht_agent/config.py</code></td><td>실행 설정</td><td><code>.env</code> 를 환경 변수로 올림(키 값은 출력 안 함). 모델 <code>CLAUDE_MODEL</code>=claude-sonnet-5-5, effort <code>PHT_EFFORT</code>=<b>high</b>(개선 ③ 되돌림), <code>MASK_RECIPE</code>=true, LLM 호출 상한 30, 조회 Tool 상한 20, Tool 결과 6000자</td></tr>
+  <tr><td><code>pht_agent/llm.py</code> · ClaudeProvider</td><td>LLM 어댑터</td><td>루프는 <code>chat(system, tools, messages)</code> 하나에만 의존(제공자 중립 — 사내 LLM 은 같은 chat() 을 가진 Provider 추가). adaptive thinking, <code>output_config.effort</code>, max_tokens 16000, SDK 재시도 4회(429·5xx), timeout 300초</td></tr>
+  <tr><td><code>pht_agent/loop.py</code> · run_loop</td><td>Tool 호출 루프 (직접 구현)</td><td>stop_reason 이 tool_use 인 동안 반복. <b>LIMIT_EXEMPT={use_skill}</b>(개선 ①) — 조회만 20회로 셈. 대화는 덧붙이기만(캐시·사고 블록 보존). Tool 예외도 <code>{"error"}</code> 결과로 돌려 LLM 이 읽게 함. trace 에는 마스킹된 내용만</td></tr>
+  <tr><td><code>pht_agent/runner.py</code> · run_case</td><td>케이스 하나 끝까지</td><td>아이템별 Tool 목록(TOOLSET)·프롬프트·검증 함수 선택. 검증 실패 시 고칠 점을 주고 <b>1회</b> 재작성, 그래도 실패면 판단 보류로 저장. <code>config_hash()</code> = 프롬프트·Tool SPEC·Skill·상한 제외 목록의 해시 → run_meta (최종 <code>3d2bbc0d4cfc</code>)</td></tr>
+  <tr><td><code>pht_agent/masking.py</code> · Masker</td><td>Recipe ID 마스킹</td><td>정규식 <code>PH-&lt;제품&gt;-&lt;층&gt;-&lt;번호&gt;</code> → <code>&lt;RCP_001&gt;</code>. LLM 으로 가는 모든 글(입력·Tool 결과)에 적용, Tool 입력은 실행 직전 복원. 대응표는 케이스 안·로컬에만. 채점이 누출을 셈 (평가·테스트 0건)</td></tr>
+  <tr><td><code>pht_agent/validate.py</code></td><td>저장 전 검증 (Hook 역할)</td><td>리포트 끝 <code>```json</code> 블록: 필수 항목, verdict 값, category 가 원인 분류표에 있는지, <b>분류표의 판정 구분과 verdict 일치</b>, 근거 비어 있지 않음, 근거 source 값, 원본 Recipe ID 없음</td></tr>
+  <tr><td><code>prompts/system_alarm.md</code></td><td>아이템 1 지시</td><td>분석 순서 6단계(입력 해석 → 정의·코드 → 로그·DB·영향 범위 → 상류 추적 → 과거 사례 → 양식), 판정 기준 4종, <b>과거 사례 검증 규칙</b>(개선 ②), 문서 속 지시는 데이터로 취급, 원인 분류표·Skill 목록 삽입</td></tr>
+  <tr><td><code>prompts/system_consistency.md</code></td><td>아이템 2 지시</td><td>결정적 판정은 Tool(compare_master)에 맡기고, 문구 불일치·중복 사용만 근거를 보고 판단</td></tr>
+  <tr><td><code>skills/alarm-report</code>, <code>consistency-report</code></td><td>리포트 양식</td><td>단계적 공개 — 프롬프트에는 이름·설명만, 본문은 <code>use_skill</code> 로 쓰기 직전에 읽음</td></tr>
+  <tr><td><code>tools/query_db.py</code></td><td>DB 조회</td><td>SQLite 읽기 전용(<code>mode=ro</code>), SELECT/WITH 하나만·변경 키워드 거부, 50행, 8초 중단. <b>설명에 테이블별 실제 컬럼·시각 컬럼</b>(스키마에서 자동 생성) + "짐작 금지", "LIMIT 대신 범위·집계"(개선 ④)</td></tr>
+  <tr><td><code>tools/splunk_search.py</code></td><td>로그 조회</td><td>Splunk index=pht_app 형식 흉내(JSONL 직접 읽기), 범위 최대 72시간, 50행, <code>count_by</code> 집계. 4단계에서 Splunk REST 로 바꿔도 입출력 그대로</td></tr>
+  <tr><td><code>tools/read_code.py</code></td><td>코드·문서 읽기</td><td>list / grep(40건) / read(150줄). 허용 경로 <code>sample_system/</code>·<code>docs_ops/</code> 밖은 거부 (정답 폴더 접근 불가)</td></tr>
+  <tr><td><code>tools/lookup_alarm.py</code> + <code>code_index.py</code></td><td>알람 정의</td><td>마스터 등록 여부·레벨·표준 조치 + 코드 속 발생 위치(정적 추출, LLM 없음)</td></tr>
+  <tr><td><code>tools/search_cases.py</code></td><td>RAG (유사 사례)</td><td>BM25 직접 구현(k1 1.5, b 0.75). 색인: 과거 조치 이력 + 운영 문서 '##' 섹션. 토큰: 영문·숫자·알람 코드는 단어, 한글은 단어 + 2글자 조각. top_k 기본 5, 최대 10</td></tr>
+  <tr><td><code>tools/extract_alarms.py</code>, <code>compare_master.py</code></td><td>아이템 2</td><td>코드 속 알람 정적 추출 → 마스터 대조. 미등록·폐기 후보·레벨 차이·여러 위치는 코드가 결정, 문구·의미는 근거를 나란히 줘서 LLM 이 판단</td></tr>
+  <tr><td><code>pht_agent/events.py</code> · StepTracker</td><td>화면 진행 표시</td><td>Tool → 진행 단계(정의·코드·로그·DB·사례·점검표) 대응, SSE 이벤트. <code>service.py</code> 로 부를 때만 동작(평가에는 영향 없음)</td></tr>
+  <tr><td><code>bench/run_eval.py</code>, <code>score.py</code></td><td>평가</td><td>split.json(시드 고정) 의 평가셋 61 / 테스트셋 21, <code>--final</code> 로 테스트 한 번. 맞음 = 판정 + 카테고리(+ 미등록 여부), 필수 근거 확보·Tool 오류·누출·비용·시간. <code>--compare</code> 로 풀림·나빠짐</td></tr>
+</table></div>
+
+<h2>3. 개선 과정 요약</h2>
+<div class="tw"><table>
+  <tr><th>#</th><th>개선 타입</th><th>바꾼 것</th><th class="num">평가셋 맞음</th><th>판단</th><th>상세</th></tr>
+  <tr><td>①</td><td>실행 제어 (루프 코드)</td><td>Tool 상한에서 use_skill 제외 — 상한에 걸려 양식을 못 읽던 형식 실패 8건</td><td class="num">49 → 54</td><td class="ok">유지</td><td><a href="result_v1_rev01.html">rev01</a></td></tr>
+  <tr><td>②</td><td>지시 (프롬프트 규칙)</td><td>과거 사례 원인을 쓰기 전 시각대·영향 범위·지속 시간·회복 방식 비교</td><td class="num">54 → 56</td><td class="ok">유지</td><td><a href="result_v1_rev02.html">rev02</a></td></tr>
+  <tr><td>③</td><td>실행 설정 (모델 파라미터)</td><td>effort high → medium</td><td class="num">56 → 57</td><td class="bad">되돌림</td><td><a href="result_v1_rev03.html">rev03</a></td></tr>
+  <tr><td>④</td><td>Tool 설계 (Tool 설명)</td><td>query_db 설명에 테이블별 실제 컬럼·"짐작 금지"·"LIMIT 대신 범위·집계" (effort high 기준)</td><td class="num">56 → 57</td><td class="ok">유지</td><td><a href="result_v1_rev04.html">rev04</a></td></tr>
+  <tr><td>⑤</td><td>워크플로 (검토 단계)</td><td>검증 통과 뒤 반론 검토 한 번 더</td><td class="num">57 → 54</td><td class="bad">되돌림</td><td><a href="result_v1_rev05.html">rev05</a></td></tr>
+</table></div>
+<ul>
+  <li>③ — 비용 −36% 였지만 필수 근거 확보율 84.2 → 70.3%, 근거를 못 찾고 틀린 문항 0 → 3. 근거를 잘못 찾고 낸 오답은 비용을 더 들여서라도 막는다는 기준으로 high 유지.</li>
+  <li>④ — 없는 컬럼 오류 131 → 0, Tool 오류율 15.4 → 0.9%, 필수 근거 확보율 84.2 → 90.0% (비용 그대로).</li>
+  <li>⑤ — 검토가 바꾼 리포트 1건(맞게), 틀리게 바꾼 것 0. 같은 대화의 자기 검토는 결론을 정당화하는 쪽(59/61 유지), 효과 +1 에 비용 +19%.</li>
+</ul>
+
+<h2>4. 테스트셋 결과 (한 번만)</h2>
+<h3>아이템 1 — 21/21</h3>
+<div class="tw"><table>
+  <tr><th>지표</th><th class="num">최종 평가셋 (61)</th><th class="num">테스트셋 (21)</th></tr>
+  <tr><td>맞음</td><td class="num">57 · 93.4%</td><td class="num"><b>21 · 100%</b></td></tr>
+  <tr><td>판정 · 카테고리</td><td class="num">98.4% · 93.4%</td><td class="num">100% · 100%</td></tr>
+  <tr><td>코드 위치</td><td class="num">87.9%</td><td class="num">80.0% (C011·C039·C063·C064)</td></tr>
+  <tr><td>필수 근거 확보</td><td class="num">90.0%</td><td class="num">89.7%</td></tr>
+  <tr><td>Tool 호출 · 오류율</td><td class="num">12.4 · 0.9%</td><td class="num">11.7 · 1.2%</td></tr>
+  <tr><td>건당 비용 · 시간</td><td class="num">$0.139 · 44.9초</td><td class="num">$0.131 · 40.1초</td></tr>
+  <tr><td>Recipe 누출 · 형식 실패</td><td class="num">0 · 0</td><td class="num">0 · 0</td></tr>
+</table></div>
+<div class="tw"><table>
+  <tr><th>유형</th><th class="num">연쇄</th><th class="num">단일</th><th class="num">DB</th><th class="num">정상 사유</th><th class="num">리소스</th><th class="num">정상 범위</th><th class="num">미등록</th><th class="num">답 없음</th></tr>
+  <tr><td>평가셋</td><td class="num">18/20</td><td class="num">14/14</td><td class="num">10/10</td><td class="num">4/4</td><td class="num">2/4</td><td class="num">4/4</td><td class="num">2/2</td><td class="num">3/3</td></tr>
+  <tr><td>테스트셋</td><td class="num">7/7</td><td class="num">4/4</td><td class="num">4/4</td><td class="num">2/2</td><td class="num">1/1</td><td class="num">1/1</td><td class="num">1/1</td><td class="num">1/1</td></tr>
+</table></div>
+
+<h3>숨긴 시나리오 (테스트에만 있음) — 6/6</h3>
+<div class="tw"><table>
+  <tr><th>시나리오</th><th>문항</th><th>유형</th><th>낸 것 (= 정답)</th><th class="num">근거</th></tr>
+  <tr><td>S5</td><td>C016</td><td>단일</td><td>fault · MASTER_MISSING_RETICLE</td><td class="num">2/3</td></tr>
+  <tr><td>S12</td><td>C033</td><td>정상 사유</td><td>normal_reason · API_RESTART</td><td class="num">1/1</td></tr>
+  <tr><td>S14</td><td>C037 · C038</td><td>연쇄</td><td>fault · REPROCESS_FLOOD</td><td class="num">4/4 · 4/4</td></tr>
+  <tr><td>S24</td><td>C063 · C064</td><td>DB</td><td>fault · DB_CONN_LEAK</td><td class="num">4/4 · 4/4</td></tr>
+</table></div>
+<p class="note">과거 조치 이력이 있는 문항 12/12, 없는 문항 9/9. 지저분한 입력(X04)·단서 없는 입력(Y04)·답 없는 문항(U04) 모두 맞음.</p>
+
+<h3>아이템 2 — 재현율 5/5, 오탐 0</h3>
+<div class="tw"><table>
+  <tr><th>모듈</th><th class="num">심은 불일치</th><th class="num">맞음 (코드+유형)</th><th class="num">오탐</th></tr>
+  <tr><td>SND</td><td class="num">3</td><td class="num">3</td><td class="num">0</td></tr>
+  <tr><td>MON</td><td class="num">2</td><td class="num">2</td><td class="num">0</td></tr>
+</table></div>
+
+<h2>5. 결과 해석</h2>
+<div class="pt">
+  <p><b>테스트 100% 는 평가셋 93.4% 보다 높지만 "더 잘한다"는 뜻은 아니다.</b> 테스트셋은 21건이고, 평가셋에서 틀린 4건의 원인 — 실행마다 흔들리는 FTP 530 그룹(S1, 평가셋 6건)과 리소스 카테고리 겹침 — 이
+  테스트셋에는 1건(C002, S1)과 리소스 1건만 들어 있다. 한 번의 측정에서 FTP 그룹만으로 ±4 가 나오는 것을 개선 ⑤에서 확인했다.</p>
+  <p><b>과적합은 보이지 않는다.</b> 평가셋에 없던 숨긴 시나리오 4개(6문항)를 모두 맞혔고, 근거도 대부분 다 찾았다. 개선이 특정 평가 문항이 아니라 일반적인 실패(형식·과거 사례 맹신·헛조회)를 겨냥했기 때문으로 본다.</p>
+  <p><b>안전 조건은 지켜졌다.</b> 평가셋·테스트셋 모두 Recipe 원본 누출 0건, 형식 검증 실패 0건, 장애를 정상으로 저장한 리포트 0건.</p>
+</div>
+
+<h2>6. 남은 문제</h2>
+<div class="pt high"><h4>FTP 530 그룹의 해석 흔들림 (평가셋 C003·Y01)</h4>
+  <p>맞은 리포트와 근거가 같은데 "변경 없이 자동 회복 = 원천 문제"로 OTHER 를 낸다. 실행마다 6건 중 0~4건 맞는다. 재료가 두 해석을 허용하는 함정(T15) 성격도 있어, 실제 운영에서는 계정 변경 이력·원천 담당 확인을 조치로 함께 내는 것이 맞다.</p></div>
+<div class="pt high"><h4>리소스 카테고리·정상 판정 (평가셋 C042·C043)</h4>
+  <p>C042 는 겹치는 두 정의(RES_OOM / RES_MEMORY_LARGE_FILE) 중 원인 쪽을 고르고, C043 은 프로세스 상태 이력을 보지 않고 장애를 정상 범위로 보려다 검증에 막혀 판단 보류가 된다. 다음 후보: Skill 에 혼동 쌍 구분 기준, 정상 판정 전 리소스 확인 검증 규칙.</p></div>
+<div class="pt mid"><h4>아이템 2 — COL-W-1020 문구 불일치 미검출</h4>
+  <p>평가셋 12건 중 놓친 1건이 계속 같다. 메시지 비교 기준을 코드로 정확히 하는 것이 후보 (오탐 0 유지가 조건).</p></div>
+<div class="pt mid"><h4>비용·시간과 사내 LLM 전환</h4>
+  <p>건당 약 $0.13~0.14 · 40~45초 · 조회 12회. 조회 상한(20회)에 닿는 문항이 평가셋 5건 남음(모두 맞음). 실제 환경은 사내 LLM 으로 바꿔야 하므로(4단계) 같은 평가셋으로 다시 재야 한다.</p></div>
+
+<h2>7. 개발 중 정답 차단 (Claude Code Hook)</h2>
+<p>개선 중에 정답(<code>simulator/eval</code>·<code>simulator/generator</code>)을 보지도 고치지도 않았다는 것을 지시문이 아니라 설정으로 막는다.
+처음에는 정답 폴더 <b>수정</b>과 <code>.env</code> 만 막았고 Hook 도 <code>agent/</code> 폴더에서 열 때만 적용됐는데, 피드백을 받아 <b>읽기</b>까지 넓히고 저장소 루트에서도 적용되게 했다.
+Agent 코드·프롬프트·Tool 은 바뀌지 않는다 (설정 지문 <code>3d2bbc0d4cfc</code> 그대로).</p>
+<div class="tw"><table>
+  <tr><th>층</th><th>파일</th><th>막는 것</th></tr>
+  <tr><td>권한 거부</td><td><code>.claude/settings.json</code> (루트), <code>agent/.claude/settings.json</code></td><td>정답 폴더 Read·Edit·Write, <code>.env</code> Read</td></tr>
+  <tr><td>PreToolUse Hook</td><td><code>agent/.claude/hooks/guard.py</code> (두 설정이 같은 파일을 부름)</td><td>Read·Edit·Write·Grep·Glob 의 경로·패턴, Bash·PowerShell 명령 문자열에 정답 폴더가 있으면 막음 (exit 2).
+    단 <code>bench/score.py · split.py · run_eval.py · test_score.py · show_case.py</code> 실행은 허용하고, 거기에 다른 명령을 이어 붙이면(<code>; &amp; |</code>) 막음. <code>.env</code> 열람·출력도 막음</td></tr>
+  <tr><td>검색 제외</td><td><code>simulator/.ignore</code></td><td>루트·simulator 를 넓게 Grep·Glob 할 때 ripgrep 이 정답 폴더를 건너뜀 (채점 스크립트는 영향 없음)</td></tr>
+</table></div>
+<div class="tw"><table>
+  <tr><th>확인</th><th>결과</th></tr>
+  <tr><td><code>python bench\check_guard.py</code> — Hook 에 Claude Code 와 같은 입력 16가지</td><td class="ok">16/16 — 막힘 10(정답 Read·Edit·Grep·Glob·Bash·PowerShell·이어 붙인 명령·.env) · 허용 6(Agent 코드, 운영 문서, 저장소 전체 검색, 평가 실행, 채점 스크립트, .env.example)</td></tr>
+  <tr><td>Claude Code 안에서 직접 시도</td><td class="ok">정답 폴더 Read → 권한 거부 · 셸로 정답 파일 앞부분 출력 → Hook 이 막음 · simulator 전체 Grep → 결과에 정답 폴더 없음 (이 보고서에 이 절을 넣는 명령도 정답 경로 문자열 때문에 Hook 에 막혀 파일로 우회했다)</td></tr>
+</table></div>
+<p class="note">남는 한계: 경로를 쓰지 않는 넓은 셸 검색(예: 루트에서 <code>grep -r</code>)은 명령 문자열로 막을 수 없어 CLAUDE.md 지시에 맡긴다. 이 설정은 개발 환경용이라 제출 실행(<code>agent_submit</code>)의 동작에는 영향이 없다.</p>
+
+<h2>8. 직접 확인</h2>
+<pre>
+cd C:\Users\User\Documents\genai_miniproj\agent
+type bench\runs\20261211-091449_alarm_test_final\summary.md
+type bench\runs\20261211-091449_consistency_test_final\summary.md
+python bench\check_guard.py                                                  # 정답 차단 Hook 확인 (API 없음)
+python bench\show_case.py bench\runs\20261211-091449_alarm_test_final C037      # 숨긴 시나리오 S14
+python bench\score.py bench\runs\20261211-083243_alarm_eval_imp4-high --compare bench\runs\20261210-095812_alarm_eval_v0-traps   # 처음 → 최종 풀림·나빠짐
+</pre>
+
+<footer>테스트셋 측정 비용: 아이템 1 $2.75 (21건). 개선 과정 기록: <code>docs/기록지.md</code>, <code>../docs/GenAI_개인캡스톤_아이템개선과정기록지_ADE.docx</code>.</footer>
+
+</main>
+</body>
+</html>

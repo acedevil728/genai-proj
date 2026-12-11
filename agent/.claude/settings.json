@@ -2,8 +2,10 @@
   "permissions": {
     "deny": [
       "Read(./.env)",
+      "Read(../simulator/eval/**)",
       "Edit(../simulator/eval/**)",
       "Write(../simulator/eval/**)",
+      "Read(../simulator/generator/**)",
       "Edit(../simulator/generator/**)",
       "Write(../simulator/generator/**)"
     ]
@@ -11,9 +13,12 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Read|Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "matcher": "Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob|Bash|PowerShell",
         "hooks": [
-          { "type": "command", "command": "python .claude/hooks/guard.py" }
+          {
+            "type": "command",
+            "command": "python .claude/hooks/guard.py"
+          }
         ]
       }
     ]

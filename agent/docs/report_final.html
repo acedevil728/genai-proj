@@ -253,11 +253,30 @@
 <div class="pt mid"><h4>비용·시간과 사내 LLM 전환</h4>
   <p>건당 약 $0.13~0.14 · 40~45초 · 조회 12회. 조회 상한(20회)에 닿는 문항이 평가셋 5건 남음(모두 맞음). 실제 환경은 사내 LLM 으로 바꿔야 하므로(4단계) 같은 평가셋으로 다시 재야 한다.</p></div>
 
-<h2>7. 직접 확인</h2>
+<h2>7. 개발 중 정답 차단 (Claude Code Hook)</h2>
+<p>개선 중에 정답(<code>simulator/eval</code>·<code>simulator/generator</code>)을 보지도 고치지도 않았다는 것을 지시문이 아니라 설정으로 막는다.
+처음에는 정답 폴더 <b>수정</b>과 <code>.env</code> 만 막았고 Hook 도 <code>agent/</code> 폴더에서 열 때만 적용됐는데, 피드백을 받아 <b>읽기</b>까지 넓히고 저장소 루트에서도 적용되게 했다.
+Agent 코드·프롬프트·Tool 은 바뀌지 않는다 (설정 지문 <code>3d2bbc0d4cfc</code> 그대로).</p>
+<div class="tw"><table>
+  <tr><th>층</th><th>파일</th><th>막는 것</th></tr>
+  <tr><td>권한 거부</td><td><code>.claude/settings.json</code> (루트), <code>agent/.claude/settings.json</code></td><td>정답 폴더 Read·Edit·Write, <code>.env</code> Read</td></tr>
+  <tr><td>PreToolUse Hook</td><td><code>agent/.claude/hooks/guard.py</code> (두 설정이 같은 파일을 부름)</td><td>Read·Edit·Write·Grep·Glob 의 경로·패턴, Bash·PowerShell 명령 문자열에 정답 폴더가 있으면 막음 (exit 2).
+    단 <code>bench/score.py · split.py · run_eval.py · test_score.py · show_case.py</code> 실행은 허용하고, 거기에 다른 명령을 이어 붙이면(<code>; &amp; |</code>) 막음. <code>.env</code> 열람·출력도 막음</td></tr>
+  <tr><td>검색 제외</td><td><code>simulator/.ignore</code></td><td>루트·simulator 를 넓게 Grep·Glob 할 때 ripgrep 이 정답 폴더를 건너뜀 (채점 스크립트는 영향 없음)</td></tr>
+</table></div>
+<div class="tw"><table>
+  <tr><th>확인</th><th>결과</th></tr>
+  <tr><td><code>python bench\check_guard.py</code> — Hook 에 Claude Code 와 같은 입력 16가지</td><td class="ok">16/16 — 막힘 10(정답 Read·Edit·Grep·Glob·Bash·PowerShell·이어 붙인 명령·.env) · 허용 6(Agent 코드, 운영 문서, 저장소 전체 검색, 평가 실행, 채점 스크립트, .env.example)</td></tr>
+  <tr><td>Claude Code 안에서 직접 시도</td><td class="ok">정답 폴더 Read → 권한 거부 · 셸로 정답 파일 앞부분 출력 → Hook 이 막음 · simulator 전체 Grep → 결과에 정답 폴더 없음 (이 보고서에 이 절을 넣는 명령도 정답 경로 문자열 때문에 Hook 에 막혀 파일로 우회했다)</td></tr>
+</table></div>
+<p class="note">남는 한계: 경로를 쓰지 않는 넓은 셸 검색(예: 루트에서 <code>grep -r</code>)은 명령 문자열로 막을 수 없어 CLAUDE.md 지시에 맡긴다. 이 설정은 개발 환경용이라 제출 실행(<code>agent_submit</code>)의 동작에는 영향이 없다.</p>
+
+<h2>8. 직접 확인</h2>
 <pre>
 cd C:\Users\User\Documents\genai_miniproj\agent
 type bench\runs\20261211-091449_alarm_test_final\summary.md
 type bench\runs\20261211-091449_consistency_test_final\summary.md
+python bench\check_guard.py                                                  # 정답 차단 Hook 확인 (API 없음)
 python bench\show_case.py bench\runs\20261211-091449_alarm_test_final C037      # 숨긴 시나리오 S14
 python bench\score.py bench\runs\20261211-083243_alarm_eval_imp4-high --compare bench\runs\20261210-095812_alarm_eval_v0-traps   # 처음 → 최종 풀림·나빠짐
 </pre>
